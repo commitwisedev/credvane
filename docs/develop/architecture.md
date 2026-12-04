@@ -100,8 +100,9 @@ unchanged — the same way `ApiSupport` resolves a signed-in person for the brow
 workload trust, sources, notification settings and channels, audit settings and streams — plus reading the audit log
 (for a SIEM, with an `audit:read` key). It deliberately **omits** admin-group management, user management,
 offboarding, credential values and the SCIM token; those stay on the browser API only, so even a full-scope key cannot
-read them. One known gap: a key can change a source's address, and the next check sends that source's credentials
-there (see [who can read values](../guide/concepts.md#who-can-read-values)).
+read them. A key can change a source's address, but people's credentials are pinned to the address they were added
+under (`DestinationPins`), so Credvane does not send them to the new one until each owner confirms (see
+[who can read values](../guide/concepts.md#who-can-read-values)).
 
 **Its own OpenAPI document.** The versioned admin API is published as a separate OpenAPI spec — the `admin-v1`
 group (`@OpenAPIGroupInfo` on `Application`, `@OpenAPIGroup("admin-v1")` on the `V1…` controllers) — so the stable

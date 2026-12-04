@@ -183,6 +183,30 @@ public class Notifications {
                 lines, "/admin/leaks", null, null));
     }
 
+    /**
+     * A source's address changed, so its people's credentials are held back: each owner is asked to confirm the new
+     * address for theirs, and the admins get a notice with the count.
+     */
+    public void sourceAddressChanged(UUID organizationId, String sourceName, List<String> hosts,
+                                     java.util.Map<UUID, List<String>> specNamesByOwner) {
+        String where = hosts.isEmpty() ? "its built-in address" : String.join(", ", hosts);
+        specNamesByOwner.forEach((owner, names) -> notifier.publish(new Notification(organizationId,
+                NotificationEvent.SOURCE_ADDRESS_CHANGED, Set.of(owner), false,
+                "Confirm the new address for " + sourceName,
+                List.of("Source: " + sourceName, "New address: " + where, "Your credentials: " + String.join(", ", names),
+                        "Credvane does not send these to the new address until you confirm it on your Credentials "
+                                + "page. Applications still read them. If you did not expect this change, ask your "
+                                + "admins before confirming."),
+                "/credentials", null, null)));
+        int held = specNamesByOwner.values().stream().mapToInt(List::size).sum();
+        notifier.publish(new Notification(organizationId, NotificationEvent.SOURCE_ADDRESS_CHANGED, Set.of(), true,
+                sourceName + "'s address changed",
+                List.of("New address: " + where, "Held until their owners confirm: " + held + " credential"
+                        + (held == 1 ? "" : "s") + " of " + specNamesByOwner.size() + " "
+                        + (specNamesByOwner.size() == 1 ? "person" : "people")),
+                "/admin/sources", null, null));
+    }
+
     // ---- access reviews ----
 
     /**

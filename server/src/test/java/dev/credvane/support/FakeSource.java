@@ -13,12 +13,16 @@ public class FakeSource implements AutoCloseable {
 
     private final HttpServer server;
     private final Set<String> validTokens = ConcurrentHashMap.newKeySet();
+    private final java.util.List<String> received = new java.util.concurrent.CopyOnWriteArrayList<>();
     private volatile boolean down;
 
     public FakeSource() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/probe", exchange -> {
             String auth = exchange.getRequestHeaders().getFirst("Authorization");
+            if (auth != null) {
+                received.add(auth.replace("Bearer ", ""));
+            }
             int status = down ? 503 : (auth != null && validTokens.contains(auth.replace("Bearer ", "")) ? 200 : 401);
             byte[] body = "{}".getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(status, body.length);
@@ -38,6 +42,11 @@ public class FakeSource implements AutoCloseable {
 
     public void reject(String token) {
         validTokens.remove(token);
+    }
+
+    /** Every token this service was sent, in order: to check what reached it, and what never did. */
+    public java.util.List<String> received() {
+        return java.util.List.copyOf(received);
     }
 
     public void goDown(boolean value) {

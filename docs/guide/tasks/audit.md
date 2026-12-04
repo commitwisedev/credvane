@@ -54,6 +54,7 @@ The catalogue below is checked against the code by a test, so it is complete.
 | `CREDENTIAL_VALIDATED` | A credential was checked with its source | depends | `from`, `to`, `verdict`, `reason` |
 | `CREDENTIAL_REPLACED` | An older value was revoked because a newer one passed its check | info | `by`, `reason` |
 | `CREDENTIAL_REVEALED` | A person was shown a credential's value | notice | — |
+| `CREDENTIAL_DESTINATION_CONFIRMED` | A credential's owner agreed to send it to its source's new address | notice | `source`, `hosts` |
 | `CREDENTIAL_READ` | An application, workload or CLI session read a credential's value | info | `application`, `via` |
 | `CREDENTIAL_REVOKED` | A credential was revoked in Credvane | warning | `sourceRevocation` |
 | `EXCHANGE_TOKEN_CREATED` | An exchange token was created | info | `application`, `expiry` |
@@ -78,7 +79,7 @@ The catalogue below is checked against the code by a test, so it is complete.
 | `SPEC_DELETED` | A spec was deleted | notice | `name` |
 | `SPEC_ARCHIVED` | A spec was archived | notice | `name` |
 | `SPEC_UNARCHIVED` | A spec was brought back | notice | `name` |
-| `PROVIDER_CONFIG_SAVED` | A source's settings were saved | notice | `baseUrl` |
+| `PROVIDER_CONFIG_SAVED` | A source's settings were saved | notice | `baseUrl`, `destinationChanged` |
 | `API_KEY_PROVIDER_CREATED` | An API key source was created | notice | `name`, `preset` |
 | `API_KEY_PROVIDER_DELETED` | An API key source was deleted | notice | — |
 | `WORKLOAD_ISSUER_CREATED` | An OIDC issuer was configured | notice | `name`, `family`, `url` |

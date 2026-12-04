@@ -36,6 +36,8 @@ const base: Credential = {
   replaced: false,
   sourceRevocation: null,
   flaggedIn: null,
+  destinationHeld: false,
+  destinationHosts: [],
 };
 
 /** Opens a credential's item so its values show. */
@@ -60,6 +62,26 @@ afterEach(() => {
 });
 
 describe('credentials page', () => {
+  it('asks the owner to confirm when the source now points somewhere else, and sends nothing until they do', async () => {
+    const { calls } = mockApi({
+      'GET /api/context': context,
+      'GET /api/credentials': [{ ...base, destinationHeld: true, destinationHosts: ['api.example.net'] }],
+      'POST /api/credentials/c1/confirm-destination': { ...base },
+    });
+    page();
+    expect(await screen.findByText('address changed')).toBeInTheDocument();
+    await open();
+    expect(screen.getByText("Its source's address changed")).toBeInTheDocument();
+    expect(screen.getByText('api.example.net')).toBeInTheDocument();
+    expect(calls.some((c) => c.key === 'POST /api/credentials/c1/confirm-destination')).toBe(false);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirm the new address' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirm' }));
+    await waitFor(() =>
+      expect(calls.some((c) => c.key === 'POST /api/credentials/c1/confirm-destination')).toBe(true),
+    );
+  });
+
   it('shows one item per spec with the current value, and every value inside', async () => {
     mockApi({
       'GET /api/context': context,

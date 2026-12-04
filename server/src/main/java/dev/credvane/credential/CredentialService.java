@@ -49,13 +49,15 @@ public class CredentialService {
     private final AuditService audit;
     private final TransactionOperations<Connection> tx;
     private final Clock clock;
+    private final DestinationPins pins;
 
     public CredentialService(CredentialRepository credentials, CredentialSpecService specs,
                              OrganizationUserRepository users, AccessService access, SecretStoreRegistry stores,
                              SourceRegistry sources, SourceConfigService sourceConfig, JobQueue jobs,
                              AuditService audit, TransactionOperations<Connection> tx, Clock clock,
-                             FingerprintService fingerprints) {
+                             FingerprintService fingerprints, DestinationPins pins) {
         this.fingerprints = fingerprints;
+        this.pins = pins;
         this.credentials = credentials;
         this.specs = specs;
         this.users = users;
@@ -93,7 +95,7 @@ public class CredentialService {
             return tx.executeWrite(status -> {
                 Credential credential = credentials.save(
                         Credential.pending(id, org.id(), subject.id(), spec.id(), reference, fingerprint,
-                                clock.instant()));
+                                pins.current(org.id(), spec.source()), clock.instant()));
                 jobs.enqueue(VALIDATE_JOB, id.toString());
                 audit.record(AuditEvent.of(org.id(), AuditAction.CREDENTIAL_SUBMITTED).actor(principal.user().id())
                         .subject(subject.id()).target("credential", id).with("spec", spec.key())
@@ -178,6 +180,43 @@ public class CredentialService {
         return revoked;
     }
 
+    /**
+     * The owner agrees to send the value to its source's current address: Credvane pins it there and checks it again.
+     * Only who may manage the value can (its owner, or an admin for an identity's).
+     */
+    public Credential confirmDestination(Principal principal, UUID credentialId) {
+        Credential credential = credentials.findByIdAndOrganizationId(credentialId, principal.org().id())
+                .orElseThrow(() -> CredvaneException.notFound("credential"));
+        OrganizationUser owner = owner(credential);
+        if (!access.canManageValues(principal, owner)) {
+            throw CredvaneException.notFound("credential");
+        }
+        if (credential.state().isTerminal() || credential.valueReference() == null) {
+            throw CredvaneException.invalid("This value is no longer in Credvane.");
+        }
+        CredentialSpec spec = specs.get(credential.organizationId(), credential.specId());
+        return tx.executeWrite(status -> {
+            Credential pinned = pins.confirm(credential, spec);
+            jobs.enqueue(VALIDATE_JOB, credential.id().toString());
+            audit.record(AuditEvent.of(principal.org().id(), AuditAction.CREDENTIAL_DESTINATION_CONFIRMED)
+                    .actor(principal.user().id()).subject(owner.id()).target("credential", credential.id())
+                    .with("source", spec.source()).with("hosts", String.join(", ", hosts(spec)))
+                    .detail(spec.name()));
+            return pinned;
+        });
+    }
+
+    /** Whether the credential's value is held back because its source's address changed (see DestinationPins). */
+    public boolean destinationHeld(Credential credential, CredentialSpec spec) {
+        return credential.valueReference() != null && !credential.state().isTerminal() && pins.held(credential, spec);
+    }
+
+    /** The hosts a spec's source sends values to now; empty for a source's built-in address. */
+    public List<String> hosts(CredentialSpec spec) {
+        return List.copyOf(dev.credvane.source.SourceDestination.hosts(sourceConfig.get(spec.organizationId(),
+                spec.source())));
+    }
+
     /** The newest ACTIVE credential of a user for a spec, with its value. Used by the machine API. */
     public Optional<ServedCredential> serve(Organization org, UUID userId, UUID specId) {
         return credentials.findByUserIdAndSpecIdAndStateOrderByCreatedAtDesc(userId, specId, CredentialState.ACTIVE)
@@ -200,6 +239,10 @@ public class CredentialService {
         dev.credvane.source.SourceSettings settings = sourceConfig.get(org.id(), spec.source());
         if (!source.canRevoke(settings) || credential.valueReference() == null) {
             return RevokeResult.Status.UNSUPPORTED.name();
+        }
+        if (pins.mayContact(credential, spec).isEmpty()) {
+            // The source now points somewhere its owner never agreed to: do not send the value there to revoke it.
+            return RevokeResult.Status.FAILED.name();
         }
         try {
             SecretValue value = readValue(org, credential);

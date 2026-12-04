@@ -121,6 +121,14 @@ public class CredentialsApiController {
         return new RevealedValue(credentials.reveal(principal, id).reveal());
     }
 
+    /** The owner agrees to send the value to its source's new address; Credvane checks it again. */
+    @Post("/{id}/confirm-destination")
+    public CredentialDto confirmDestination(HttpRequest<?> request, Authentication authentication,
+                                            @PathVariable UUID id) {
+        Principal principal = api.principal(request, authentication);
+        return toDto(credentials.confirmDestination(principal, id), specsById(principal));
+    }
+
     @Post("/{id}/revoke")
     public CredentialDto revoke(HttpRequest<?> request, Authentication authentication, @PathVariable UUID id) {
         Principal principal = api.principal(request, authentication);
@@ -132,12 +140,13 @@ public class CredentialsApiController {
                 .collect(Collectors.toMap(CredentialSpec::id, Function.identity()));
     }
 
-    static CredentialDto toDto(Credential c, Map<UUID, CredentialSpec> specs) {
+    CredentialDto toDto(Credential c, Map<UUID, CredentialSpec> specs) {
         return toDto(c, specs, null);
     }
 
-    static CredentialDto toDto(Credential c, Map<UUID, CredentialSpec> specs, @Nullable String flaggedIn) {
+    CredentialDto toDto(Credential c, Map<UUID, CredentialSpec> specs, @Nullable String flaggedIn) {
         CredentialSpec spec = specs.get(c.specId());
+        boolean held = spec != null && credentials.destinationHeld(c, spec);
         return new CredentialDto(c.id().toString(), c.specId().toString(),
                 spec == null ? "(deleted spec)" : spec.name(), spec == null ? "" : spec.source(),
                 c.state().name(), c.stateReason(), c.verification() == null ? null : c.verification().name(),
@@ -149,6 +158,6 @@ public class CredentialsApiController {
                 // it in their reason instead.
                 CredentialValidator.REPLACED.equals(c.sourceRevocation())
                         || CredentialValidator.REVOKED_AT_PROVIDER.equals(c.sourceRevocation()) ? null
-                        : c.sourceRevocation(), flaggedIn);
+                        : c.sourceRevocation(), flaggedIn, held, held ? credentials.hosts(spec) : List.of());
     }
 }

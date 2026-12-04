@@ -39,7 +39,7 @@ roles allow.
 | Who | Can read a person's value? | Kept in check by |
 |---|---|---|
 | The person | Yes, their own, in the app or with the CLI. | Credvane's audit log records every read. |
-| A Credvane admin, or an admin API key | No: Credvane gives them no way to see it. **Known gap:** an admin can change a source's address (its API URL or probe URL), and the next check sends each credential of that source to the new address. Until this is fixed, treat source settings as sensitive and watch for `PROVIDER_CONFIG_SAVED` in the audit log. | Credvane's roles, and the audit log. |
+| A Credvane admin, or an admin API key | No: Credvane gives them no way to see it. Pointing a source somewhere else does not work either: each credential is pinned to the address it was added under, and after a change Credvane stops sending a person's value (no checks, no revocation) until that person confirms the new address. See [sources](sources/README.md#when-a-sources-address-changes). | Credvane's roles, the pin, and the audit log. |
 | Applications and workloads | Only the specs their exchange token or trust policy names, and only the values of the person or identity it acts for. | Exchange tokens and trust policies; every read is audited. |
 | Whoever operates the secret store | Yes, directly in the store. | The store's own access rules and audit log, not Credvane. See [restricting access to the store](setup/secret-stores.md#restricting-access-to-the-store). |
 | Whoever runs Credvane (the deployment, its configuration, its store credentials and cloud identity) | Yes: they can use Credvane's own access. | Your platform's access control. |

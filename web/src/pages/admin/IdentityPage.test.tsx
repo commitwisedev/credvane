@@ -21,6 +21,8 @@ const credential: Credential = {
   id: 'c1', specId: 's1', specName: 'Deploy key', source: 'apikey', state: 'ACTIVE', reason: null, verification: 'ATTESTED',
   sourceSubject: null, lastValidatedAt: '2026-11-16T10:00:00Z', expiry: null, pending: false, revealable: true, revocable: true,
   createdAt: '2026-11-16T09:00:00Z', replaced: false, sourceRevocation: null, flaggedIn: null,
+  destinationHeld: false,
+  destinationHosts: [],
 };
 const policy = (over: Partial<TrustPolicy> = {}): TrustPolicy => ({
   id: 'p1', name: 'api-main', issuer: 'https://token.actions.githubusercontent.com', audience: 'x', claims: { repository: 'acme/api', ref: 'refs/heads/main' },

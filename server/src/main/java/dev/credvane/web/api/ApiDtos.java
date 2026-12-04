@@ -47,7 +47,12 @@ public final class ApiDtos {
                                 @Nullable Instant expiry, boolean pending, boolean revealable, boolean revocable,
                                 Instant createdAt, boolean replaced, @Nullable String sourceRevocation,
                                 /** The access review that flagged this value (nobody answered for it), if any. */
-                                @Nullable String flaggedIn) {
+                                @Nullable String flaggedIn,
+                                /**
+                                 * Its source's address changed since the value was added, so Credvane does not send
+                                 * the value there until the owner confirms; {@code destinationHosts} is the new one.
+                                 */
+                                boolean destinationHeld, List<String> destinationHosts) {
     }
 
     /**

@@ -7,6 +7,7 @@ public enum NotificationEvent {
     CREDENTIAL_DEGRADED("A credential no longer matches its spec or its account"),
     CREDENTIAL_REJECTED("A new value failed its first check"),
     CREDENTIAL_REVOKED_AT_SOURCE("A source refused a credential that used to work"),
+    SOURCE_ADDRESS_CHANGED("A source's address changed: people's credentials for it are not checked until they confirm"),
     EXCHANGE_TOKEN_EXPIRING("An exchange token expires within 14 days, and again within 3 days"),
     ADMIN_API_KEY_EXPIRING("An admin API key expires within 14 days, and again within 3 days"),
     OFFBOARDING_FINISHED("Someone was offboarded, by an admin or by the identity provider"),

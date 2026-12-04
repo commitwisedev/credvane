@@ -56,6 +56,28 @@ it could not be revoked there, revoke it yourself at the source.
 Active and degraded credentials are checked again every 6 hours (`credvane.validation.interval`, an ISO-8601
 duration such as `PT6H`).
 
+## When a source's address changes
+
+Each credential is pinned to the address its value was added under: the source's base URL, its `...Url` settings and
+the headers that carry the value (`authHeader`, `authScheme`, `header.*`). Changing the name or `deadStatuses` is not an
+address change.
+
+When an admin, or an admin API key, changes the address:
+
+- **A person's credentials** are held back. Credvane does not send their value to the new address: no checks and no
+  revocation calls. Applications still read them. The owner is emailed, the credential shows *address changed*, and the
+  owner confirms the new address on their Credentials page; Credvane then checks it there. Admins cannot confirm for
+  a person. A revocation while a value is held is recorded as *revoking it at the source failed*: revoke it there by
+  hand.
+- **An identity's credentials** follow the source, since admins can reveal an identity's values anyway.
+- **Values added after the change** are pinned to the new address: the person adding one agrees to it.
+- Admins get a notice with the number of held credentials, and the audit log records `PROVIDER_CONFIG_SAVED` with
+  `destinationChanged` and each owner's `CREDENTIAL_DESTINATION_CONFIRMED`.
+
+To put address changes through your own change management, manage sources with the
+[Terraform provider](https://github.com/commitwisedev/terraform-provider-credvane) and review them like any other
+infrastructure change. The pin is the backstop for a change that skips that review.
+
 ## Verified and attested
 
 - **Verified**: the source reported the credential's scopes and they match the spec. GitHub classic tokens, GitLab

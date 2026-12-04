@@ -34,6 +34,17 @@ public interface CredentialRepository extends CrudRepository<Credential, UUID> {
     @Query("SELECT * FROM credential WHERE id = :id FOR UPDATE")
     Optional<Credential> findByIdForUpdate(UUID id);
 
+    /** Sets only the destination column, so a concurrent full-row write of another field cannot clobber it. */
+    @Query("UPDATE credential SET destination = :destination WHERE id = :id")
+    void updateDestination(UUID id, String destination);
+
+    /** Credentials from before destinations were recorded, to pin at start. */
+    List<Credential> findByDestinationIsNull();
+
+    /** The credentials of these specs in these states, for telling owners that a source's address changed. */
+    List<Credential> findBySpecIdInAndStateIn(java.util.Collection<UUID> specIds,
+                                              java.util.Collection<CredentialState> states);
+
     long countBySpecId(UUID specId);
 
     /** How many of a spec's credentials are in one of the given states. */

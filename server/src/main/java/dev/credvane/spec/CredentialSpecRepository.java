@@ -19,5 +19,7 @@ public interface CredentialSpecRepository extends CrudRepository<CredentialSpec,
 
     Optional<CredentialSpec> findByOrganizationIdAndKey(UUID organizationId, String key);
 
+    List<CredentialSpec> findByOrganizationIdAndSource(UUID organizationId, String source);
+
     long countByOrganizationIdAndSource(UUID organizationId, String source);
 }

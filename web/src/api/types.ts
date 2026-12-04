@@ -57,6 +57,13 @@ export interface Credential {
   sourceRevocation: 'REVOKED' | 'REQUESTED' | 'FAILED' | 'UNSUPPORTED' | null;
   /** The access review that flagged this value because nobody answered for it, if any. */
   flaggedIn: string | null;
+  /**
+   * Its source's address changed since the value was added, so Credvane does not send the value there (no checks, no
+   * revocation) until its owner confirms. Applications still read it.
+   */
+  destinationHeld: boolean;
+  /** The hosts the source now sends values to, when held; empty means the source's built-in address. */
+  destinationHosts: string[];
 }
 
 export interface Spec {

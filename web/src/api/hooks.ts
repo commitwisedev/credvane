@@ -228,6 +228,15 @@ export function useRevokeCredential(as: string | null) {
   });
 }
 
+/** The owner agrees to send a held value to its source's new address; Credvane checks it again. */
+export function useConfirmDestination(as: string | null) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.post<Credential>(`/api/credentials/${id}/confirm-destination`),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.credentials(as) }),
+  });
+}
+
 export function useSpecs() {
   return useQuery({ queryKey: keys.specs(), queryFn: () => api.get<Spec[]>('/api/specs') });
 }

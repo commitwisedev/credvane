@@ -20,6 +20,8 @@ const credential: Credential = {
   id: 'c1', specId: 's1', specName: 'Deploy key', source: 'apikey', state: 'ACTIVE', reason: null,
   verification: 'ATTESTED', sourceSubject: null, lastValidatedAt: null, expiry: null, pending: false, revealable: true,
   revocable: true, createdAt: '2026-11-01T00:00:00Z', replaced: false, sourceRevocation: null, flaggedIn: null,
+  destinationHeld: false,
+  destinationHosts: [],
 };
 
 const item: ReviewItem = {

@@ -69,6 +69,7 @@ public class CredentialValidator {
     private final Notifications notifications;
     private final Clock clock;
     private final Duration interval;
+    private final DestinationPins pins;
 
     public CredentialValidator(CredentialRepository credentials, FingerprintService fingerprints,
                                TransactionOperations<Connection> tx,
@@ -77,7 +78,9 @@ public class CredentialValidator {
                                SourceRegistry sources, SourceConfigService sourceConfig,
                                dev.credvane.job.JobQueue jobs, AuditService audit,
                                Notifications notifications, Clock clock,
-                               @Value("${credvane.validation.interval:PT6H}") Duration interval) {
+                               @Value("${credvane.validation.interval:PT6H}") Duration interval,
+                               DestinationPins pins) {
+        this.pins = pins;
         this.credentials = credentials;
         this.fingerprints = fingerprints;
         this.tx = tx;
@@ -118,6 +121,18 @@ public class CredentialValidator {
                 }
             }
         }
+
+        Optional<Credential> mayContact = pins.mayContact(credential, spec);
+        if (mayContact.isEmpty()) {
+            // The source now points somewhere this value's owner never agreed to: hold the value back until they
+            // confirm. Applications still read it; its state stays as it was.
+            if (!DestinationPins.HELD.equals(credential.stateReason())) {
+                writeIfUnchanged(credential, credential.withState(credential.state(), DestinationPins.HELD,
+                        credential.sourceRevocation(), clock.instant()));
+            }
+            return Outcome.DONE;
+        }
+        credential = mayContact.get();
 
         CredentialSource source = sources.get(spec.source());
         Inspection inspection = source.inspect(value.get(), sourceConfig.get(org.id(), spec.source()));
@@ -234,7 +249,7 @@ public class CredentialValidator {
             boolean sameSecret = older.valueFingerprint() != null
                     && older.valueFingerprint().equals(current.valueFingerprint());
             if (spec.revokeReplaced() && older.valueReference() != null && !sameSecret) {
-                String outcome = revokeAtSource(org, spec, older.valueReference());
+                String outcome = revokeAtSource(org, spec, older);
                 if (outcome != null) {
                     reason = REPLACED_REASON + "; " + outcome;
                     Credential noted = replaced.withState(CredentialState.REVOKED, reason, REPLACED, now);
@@ -293,11 +308,15 @@ public class CredentialValidator {
      * Revokes a replaced value at the source, when the source can. Returns what to add to the reason, or null when
      * the source cannot revoke. The value is read before it is deleted from the secret store.
      */
-    private String revokeAtSource(Organization org, CredentialSpec spec, String valueReference) {
+    private String revokeAtSource(Organization org, CredentialSpec spec, Credential older) {
+        String valueReference = older.valueReference();
         CredentialSource source = sources.get(spec.source());
         dev.credvane.source.SourceSettings settings = sourceConfig.get(org.id(), spec.source());
         if (!source.canRevoke(settings)) {
             return null;
+        }
+        if (pins.mayContact(older, spec).isEmpty()) {
+            return "not revoked at the source: its address changed since this value was added; revoke it there yourself";
         }
         try {
             Optional<SecretValue> value = stores.get(org, valueReference);
@@ -354,7 +373,9 @@ public class CredentialValidator {
                     || !Objects.equals(locked.valueReference(), before.valueReference())) {
                 return false;
             }
-            credentials.update(after);
+            // The destination changes only through DestinationPins: keep the stored one, so a confirm made while this
+            // check ran is not undone.
+            credentials.update(after.withDestination(locked.destination()));
             alsoInTransaction.run();
             return true;
         });

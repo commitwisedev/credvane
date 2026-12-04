@@ -1,5 +1,8 @@
 package dev.credvane.source;
 
+import io.micronaut.context.event.ApplicationEventPublisher;
+import java.util.List;
+
 import dev.credvane.audit.AuditAction;
 import dev.credvane.audit.AuditEvent;
 import dev.credvane.audit.AuditService;
@@ -22,9 +25,12 @@ public class SourceConfigService {
     private final OutboundUrlGuard guard;
     private final AuditService audit;
     private final ObjectMapper json;
+    private final ApplicationEventPublisher<SourceDestinationChanged> events;
 
     public SourceConfigService(SourceConfigRepository repository, SourceRegistry registry,
-                                 OutboundUrlGuard guard, AuditService audit, ObjectMapper json) {
+                                 OutboundUrlGuard guard, AuditService audit, ObjectMapper json,
+                                 ApplicationEventPublisher<SourceDestinationChanged> events) {
+        this.events = events;
         this.repository = repository;
         this.registry = registry;
         this.guard = guard;
@@ -60,6 +66,7 @@ public class SourceConfigService {
         } catch (IOException e) {
             throw CredvaneException.invalid("settings could not be saved");
         }
+        String before = SourceDestination.fingerprint(get(admin.org().id(), source));
         UUID id = repository.findByOrganizationIdAndSource(admin.org().id(), source)
                 .map(SourceConfig::id).orElseGet(UUID::randomUUID);
         SourceConfig config = new SourceConfig(id, admin.org().id(), source, url, settings);
@@ -68,8 +75,17 @@ public class SourceConfigService {
         } else {
             repository.save(config);
         }
+        SourceSettings saved = get(admin.org().id(), source);
+        String after = SourceDestination.fingerprint(saved);
+        boolean moved = !after.equals(before);
         audit.record(AuditEvent.of(admin.org().id(), AuditAction.PROVIDER_CONFIG_SAVED).actor(admin.user().id())
-                .target("source", source).with("baseUrl", url).detail(url == null ? "" : url));
+                .target("source", source).with("baseUrl", url).with("destinationChanged", moved)
+                .detail((url == null ? "" : url) + (moved ? " (address changed)" : "")));
+        if (moved) {
+            String name = saved.value("name", registry.get(source).descriptor().displayName());
+            events.publishEvent(new SourceDestinationChanged(admin.org().id(), source, name, after,
+                    List.copyOf(SourceDestination.hosts(saved))));
+        }
     }
 
     @SuppressWarnings("unchecked")

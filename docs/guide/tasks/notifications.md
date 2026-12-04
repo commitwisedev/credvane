@@ -21,6 +21,7 @@ Everything is set up on **Settings → Notifications**.
 | Credential degraded | a check finds an active credential no longer matches its spec or account, or its value is missing | yes | yes |
 | Credential rejected | a new value fails its first check | yes | only for an identity's credential |
 | Credential revoked at the source | a check finds the source refuses a credential that used to work | yes | yes |
+| Source address changed | an admin changed where a source sends values, so people's credentials for it are held until they confirm | yes, each person with held credentials | yes, with the count |
 | Exchange token expiring | 14 days and 3 days before its expiry | yes | only for an identity's token |
 | Admin API key expiring | 14 days and 3 days before its expiry | | yes |
 | Offboarding finished | someone was offboarded, by an admin or through SCIM | | yes, with what to revoke by hand and the applications that need a new owner |

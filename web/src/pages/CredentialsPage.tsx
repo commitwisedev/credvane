@@ -1,9 +1,10 @@
-import { Accordion, Anchor, Badge, Button, Group, List, PasswordInput, Select, Stack, Table, Text } from '@mantine/core';
+import { Accordion, Alert, Anchor, Badge, Button, Group, List, PasswordInput, Select, Stack, Table, Text } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { IconPlus } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 import {
+  useConfirmDestination,
   useCredentialUsage,
   useCredentials,
   useGuide,
@@ -165,6 +166,11 @@ function CredentialItem({
                   used by {usedBy.length} {usedBy.length === 1 ? 'application' : 'applications'}
                 </Badge>
               )}
+              {shown.destinationHeld && (
+                <Badge variant="light" color="yellow" tt="none" title="Its source's address changed">
+                  address changed
+                </Badge>
+              )}
               {group.current?.flaggedIn && (
                 <Badge variant="light" color="orange" tt="none" title="Nobody answered for it in this access review">
                   flagged in {group.current.flaggedIn}
@@ -186,6 +192,7 @@ function CredentialItem({
         </Group>
       </Accordion.Control>
       <Accordion.Panel>
+        {shown.destinationHeld && <HeldAddress credential={shown} />}
         <Group justify="space-between" mb="xs">
           <Text size="sm" c="dimmed">
             {group.current
@@ -440,5 +447,49 @@ function AddCredentialForm({ presetSpecId, onDone }: { presetSpecId: string | nu
         )
       }
     </QueryState>
+  );
+}
+
+/**
+ * The source this credential belongs to now points somewhere else, so Credvane holds its value back. Only the owner (or
+ * an admin, for an identity) can agree to send it there: an admin who changed the address cannot.
+ */
+function HeldAddress({ credential }: { credential: Credential }) {
+  const { as } = useOrg();
+  const confirm = useConfirmDestination(as);
+  const [asking, setAsking] = useState(false);
+  const where = credential.destinationHosts.length ? credential.destinationHosts.join(', ') : "the source's built-in address";
+  return (
+    <Alert color="yellow" title="Its source's address changed" mb="md">
+      <Text size="sm">
+        An admin changed where Credvane checks this credential: it now goes to <strong>{where}</strong>. Credvane does
+        not send your value there until you confirm. Applications still read it in the meantime.
+      </Text>
+      <Text size="sm" mt={4}>
+        Confirm only if you expected this change. If you did not, ask your admins first: whoever controls that address
+        receives the value.
+      </Text>
+      <Button size="compact-sm" mt="sm" onClick={() => setAsking(true)}>
+        Confirm the new address
+      </Button>
+      <ConfirmModal
+        opened={asking}
+        title={`Send it to ${where}?`}
+        confirmLabel="Confirm"
+        loading={confirm.isPending}
+        onClose={() => setAsking(false)}
+        onConfirm={() =>
+          confirm.mutate(credential.id, {
+            onSuccess: () => {
+              setAsking(false);
+              notifications.show({ color: 'green', message: 'Confirmed. Credvane checks it at the new address now.' });
+            },
+            onError: (error) => notifications.show({ color: 'red', title: 'Could not confirm', message: error.message }),
+          })
+        }
+      >
+        Credvane will check this credential at {where} from now on, and revoke it there when it is replaced or revoked.
+      </ConfirmModal>
+    </Alert>
   );
 }
