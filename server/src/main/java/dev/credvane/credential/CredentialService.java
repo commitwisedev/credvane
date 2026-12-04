@@ -1,0 +1,223 @@
+package dev.credvane.credential;
+
+import dev.credvane.audit.AuditAction;
+import dev.credvane.audit.AuditEvent;
+import dev.credvane.audit.AuditService;
+import dev.credvane.common.CredvaneException;
+import dev.credvane.job.JobQueue;
+import dev.credvane.org.AccessService;
+import dev.credvane.org.Organization;
+import dev.credvane.org.OrganizationUser;
+import dev.credvane.org.OrganizationUserRepository;
+import dev.credvane.org.Principal;
+import dev.credvane.source.Capability;
+import dev.credvane.source.CredentialSource;
+import dev.credvane.source.SourceConfigService;
+import dev.credvane.source.SourceRegistry;
+import dev.credvane.source.RevokeResult;
+import dev.credvane.secretstore.SecretStoreRegistry;
+import dev.credvane.secretstore.SecretValue;
+import dev.credvane.spec.CredentialSpec;
+import dev.credvane.spec.CredentialSpecService;
+import io.micronaut.core.annotation.Nullable;
+import io.micronaut.transaction.TransactionOperations;
+import jakarta.inject.Singleton;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.sql.Connection;
+import java.time.Clock;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+@Singleton
+public class CredentialService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(CredentialService.class);
+    public static final String VALIDATE_JOB = "credential.validate";
+
+    private final CredentialRepository credentials;
+    private final FingerprintService fingerprints;
+    private final CredentialSpecService specs;
+    private final OrganizationUserRepository users;
+    private final AccessService access;
+    private final SecretStoreRegistry stores;
+    private final SourceRegistry sources;
+    private final SourceConfigService sourceConfig;
+    private final JobQueue jobs;
+    private final AuditService audit;
+    private final TransactionOperations<Connection> tx;
+    private final Clock clock;
+
+    public CredentialService(CredentialRepository credentials, CredentialSpecService specs,
+                             OrganizationUserRepository users, AccessService access, SecretStoreRegistry stores,
+                             SourceRegistry sources, SourceConfigService sourceConfig, JobQueue jobs,
+                             AuditService audit, TransactionOperations<Connection> tx, Clock clock,
+                             FingerprintService fingerprints) {
+        this.fingerprints = fingerprints;
+        this.credentials = credentials;
+        this.specs = specs;
+        this.users = users;
+        this.access = access;
+        this.stores = stores;
+        this.sources = sources;
+        this.sourceConfig = sourceConfig;
+        this.jobs = jobs;
+        this.audit = audit;
+        this.tx = tx;
+        this.clock = clock;
+    }
+
+    /**
+     * Stores the value and records a PENDING credential; a job validates it. The value is written first and removed
+     * again if the database write fails, so a row never points at a missing value.
+     */
+    public Credential submit(Principal principal, @Nullable UUID subjectId, UUID specId, SecretValue value) {
+        OrganizationUser subject = access.subject(principal, subjectId);
+        if (!subject.isActive()) {
+            throw CredvaneException.forbidden("user is deactivated");
+        }
+        if (value.reveal().isBlank()) {
+            throw CredvaneException.invalid("credential value is required");
+        }
+        Organization org = principal.org();
+        CredentialSpec spec = specs.getActive(org.id(), specId);
+        sources.get(spec.source());
+
+        UUID id = UUID.randomUUID();
+        SecretValue cleaned = SecretValue.of(value.reveal().strip());
+        String fingerprint = fingerprints.fingerprint(cleaned);
+        String reference = stores.put(org, "credentials/" + id, cleaned);
+        try {
+            return tx.executeWrite(status -> {
+                Credential credential = credentials.save(
+                        Credential.pending(id, org.id(), subject.id(), spec.id(), reference, fingerprint,
+                                clock.instant()));
+                jobs.enqueue(VALIDATE_JOB, id.toString());
+                audit.record(AuditEvent.of(org.id(), AuditAction.CREDENTIAL_SUBMITTED).actor(principal.user().id())
+                        .subject(subject.id()).target("credential", id).with("spec", spec.key())
+                        .with("specName", spec.name()).detail(spec.name()));
+                return credential;
+            });
+        } catch (RuntimeException e) {
+            try {
+                stores.delete(org, reference);
+            } catch (RuntimeException cleanup) {
+                LOG.error("could not remove value {} after a failed submit", reference);
+            }
+            throw e;
+        }
+    }
+
+    public List<Credential> list(Principal principal, @Nullable UUID subjectId) {
+        OrganizationUser subject = access.subject(principal, subjectId);
+        return credentials.findByOrganizationIdAndUserIdOrderByCreatedAtDesc(principal.org().id(), subject.id());
+    }
+
+    public Credential get(Principal principal, UUID credentialId) {
+        Credential credential = credentials.findByIdAndOrganizationId(credentialId, principal.org().id())
+                .orElseThrow(() -> CredvaneException.notFound("credential"));
+        OrganizationUser owner = owner(credential);
+        if (!access.canManageValues(principal, owner) && !principal.admin()) {
+            throw CredvaneException.notFound("credential");
+        }
+        return credential;
+    }
+
+    /** Returns the value to the owner (or, for identities, any organization admin). Every read is audited. */
+    public SecretValue reveal(Principal principal, UUID credentialId) {
+        Credential credential = credentials.findByIdAndOrganizationId(credentialId, principal.org().id())
+                .orElseThrow(() -> CredvaneException.notFound("credential"));
+        OrganizationUser owner = owner(credential);
+        if (!access.canManageValues(principal, owner)) {
+            throw CredvaneException.notFound("credential");
+        }
+        SecretValue value = readValue(principal.org(), credential);
+        audit.record(AuditEvent.of(principal.org().id(), AuditAction.CREDENTIAL_REVEALED)
+                .actor(principal.user().id()).subject(owner.id()).target("credential", credential.id()));
+        return value;
+    }
+
+    /**
+     * Revokes in Credvane: the credential stops being served and its value is deleted. If the source supports
+     * revocation it is also revoked there (best effort); the outcome is recorded on the credential.
+     * Owners and organization admins may revoke.
+     */
+    public Credential revoke(Principal principal, UUID credentialId) {
+        Credential credential = credentials.findByIdAndOrganizationId(credentialId, principal.org().id())
+                .orElseThrow(() -> CredvaneException.notFound("credential"));
+        OrganizationUser owner = owner(credential);
+        if (!principal.admin() && !owner.id().equals(principal.user().id())) {
+            throw CredvaneException.notFound("credential");
+        }
+        if (credential.state() == CredentialState.REVOKED) {
+            return credential;
+        }
+        CredentialSpec spec = specs.get(credential.organizationId(), credential.specId());
+        String sourceOutcome = revokeAtSource(principal.org(), spec, credential);
+
+        // Mark revoked first so the value stops being served even if deleting it fails below.
+        Credential revoked = tx.executeWrite(status -> {
+            Credential updated = credentials.update(credential.withState(CredentialState.REVOKED,
+                    "revoked in Credvane", sourceOutcome, clock.instant()));
+            audit.record(AuditEvent.of(principal.org().id(), AuditAction.CREDENTIAL_REVOKED)
+                    .actor(principal.user().id()).subject(owner.id()).target("credential", credential.id())
+                    .with("sourceRevocation", sourceOutcome).detail("source: " + sourceOutcome));
+            return updated;
+        });
+        if (revoked.valueReference() != null) {
+            try {
+                stores.delete(principal.org(), revoked.valueReference());
+                return credentials.update(revoked.withoutValue(CredentialState.REVOKED, "revoked in Credvane",
+                        sourceOutcome, clock.instant()));
+            } catch (RuntimeException e) {
+                LOG.error("credential {} revoked but its value could not be deleted", credential.id());
+            }
+        }
+        return revoked;
+    }
+
+    /** The newest ACTIVE credential of a user for a spec, with its value. Used by the machine API. */
+    public Optional<ServedCredential> serve(Organization org, UUID userId, UUID specId) {
+        return credentials.findByUserIdAndSpecIdAndStateOrderByCreatedAtDesc(userId, specId, CredentialState.ACTIVE)
+                .stream().filter(c -> c.organizationId().equals(org.id()) && c.valueReference() != null).findFirst()
+                .map(c -> new ServedCredential(c, readValue(org, c)));
+    }
+
+    /** The specs a person or identity holds an active, stored value for (what their CLI session may read). */
+    public java.util.Set<UUID> heldSpecIds(UUID organizationId, UUID userId) {
+        return credentials.findByOrganizationIdAndUserIdOrderByCreatedAtDesc(organizationId, userId).stream()
+                .filter(c -> c.state() == CredentialState.ACTIVE && c.valueReference() != null)
+                .map(Credential::specId).collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new));
+    }
+
+    public record ServedCredential(Credential credential, SecretValue value) {
+    }
+
+    private String revokeAtSource(Organization org, CredentialSpec spec, Credential credential) {
+        CredentialSource source = sources.get(spec.source());
+        dev.credvane.source.SourceSettings settings = sourceConfig.get(org.id(), spec.source());
+        if (!source.canRevoke(settings) || credential.valueReference() == null) {
+            return RevokeResult.Status.UNSUPPORTED.name();
+        }
+        try {
+            SecretValue value = readValue(org, credential);
+            return source.revoke(value, settings).status().name();
+        } catch (RuntimeException e) {
+            return RevokeResult.Status.FAILED.name();
+        }
+    }
+
+    private SecretValue readValue(Organization org, Credential credential) {
+        if (credential.valueReference() == null) {
+            throw CredvaneException.notFound("credential value");
+        }
+        return stores.get(org, credential.valueReference())
+                .orElseThrow(() -> CredvaneException.notFound("credential value"));
+    }
+
+    private OrganizationUser owner(Credential credential) {
+        return users.findById(credential.userId()).orElseThrow(() -> CredvaneException.notFound("user"));
+    }
+}

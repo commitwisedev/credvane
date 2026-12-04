@@ -1,0 +1,60 @@
+package dev.credvane.auth;
+
+import dev.credvane.org.DefaultOrganization;
+import dev.credvane.org.Identities;
+import dev.credvane.org.Identity;
+import dev.credvane.org.MembershipService;
+import dev.credvane.org.Organization;
+import dev.credvane.org.OrganizationUser;
+import dev.credvane.org.Principal;
+import io.micronaut.http.HttpRequest;
+import io.micronaut.security.authentication.Authentication;
+import jakarta.inject.Singleton;
+
+import java.util.Set;
+
+/**
+ * Turns an authenticated session into a {@link Principal} for the organization the request is for. Signing in does
+ * not grant entry: the person must be a member, or match the organization's domain (see {@link MembershipService}).
+ */
+@Singleton
+public class PrincipalResolver {
+
+    private final OrganizationResolver organizations;
+    private final MembershipService membership;
+    private final DefaultOrganization defaultOrganization;
+    private final Identities identities;
+
+    public PrincipalResolver(OrganizationResolver organizations, MembershipService membership,
+                             DefaultOrganization defaultOrganization, Identities identities) {
+        this.organizations = organizations;
+        this.membership = membership;
+        this.defaultOrganization = defaultOrganization;
+        this.identities = identities;
+    }
+
+    public Principal resolve(HttpRequest<?> request, Authentication authentication) {
+        Organization org = organizations.resolve(request);
+        Identity identity = identities.require(authentication);
+        OrganizationUser user = membership.enter(org, identity);
+        return new Principal(org, user, isAdmin(org, user, authentication)
+                || defaultOrganization.isConfiguredAdmin(org, user.email())
+                || inAny(defaultOrganization.configuredAdminGroups(org), authentication));
+    }
+
+    private static boolean inAny(Set<String> groups, Authentication authentication) {
+        return !groups.isEmpty() && Identity.groups(authentication).stream().anyMatch(groups::contains);
+    }
+
+    /**
+     * An admin is flagged in Credvane, or is in one of the organization's admin groups at the identity provider
+     * ({@link Identity#groups}). For the default organization, the admin groups and bootstrap admins from configuration
+     * count too.
+     */
+    static boolean isAdmin(Organization org, OrganizationUser user, Authentication authentication) {
+        if (user.admin()) {
+            return true;
+        }
+        return inAny(org.adminGroups(), authentication);
+    }
+}

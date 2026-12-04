@@ -1,0 +1,30 @@
+# Security policy
+
+Credvane holds credentials, so we take reports seriously and answer them quickly.
+
+## Reporting a vulnerability
+
+Report it privately, never in a public issue or discussion:
+
+- **GitHub:** [report a vulnerability](https://github.com/commitwisedev/credvane/security/advisories/new) (private
+  vulnerability reporting), or
+- **Email:** security@credvane.dev
+
+Say what is affected (version or commit), how to reproduce it, and what it allows. Do not include real credentials.
+
+| What | When |
+|---|---|
+| We confirm we received it | within 3 working days |
+| We say whether it is a vulnerability and how severe | within 10 working days |
+| A fix, or a date for one | depends on severity; we keep you informed |
+
+We credit reporters in the advisory unless you ask us not to.
+
+## Supported versions
+
+Credvane is early: fixes go into the latest release and `main` only.
+
+## Scope
+
+This repository (the server and the web app), and the CLI, CI integrations and Terraform provider in the other
+`commitwisedev` repositories. Issues in a dependency go to that project, but tell us too if Credvane is exposed.

@@ -1,0 +1,75 @@
+# Configuration reference
+
+Every setting Credvane reads, in one place. How to use them for a deployment is in [deployment](setup/deployment.md).
+
+Credvane reads its configuration from environment variables. Any property can be set through the environment by
+upper-casing it and replacing `.` and `-` with `_`: `credvane.validation.interval` is `CREDVANE_VALIDATION_INTERVAL`.
+Where a property has a shorter variable of its own, the table names that one. Durations are ISO-8601 (`PT6H` is six
+hours, `P1D` one day).
+
+Never set `MICRONAUT_ENVIRONMENTS=dev` outside local development: the `dev` profile opens the management endpoints
+anonymously, allows private-network outbound calls and enables the control panel.
+
+## Required
+
+| Variable | Meaning |
+|---|---|
+| `DATASOURCES_DEFAULT_URL`, `DATASOURCES_DEFAULT_USERNAME`, `DATASOURCES_DEFAULT_PASSWORD` | Postgres. Keep `?currentSchema=credvane` on the URL. |
+| `CREDVANE_SECRET_STORE_PLATFORM_TYPE` and its `CREDVANE_SECRET_STORE_*` fields | Credvane's own (platform) secret store: `bao`, `vault`, `aws`, `azure` or `gcp`. No default. Every field is in [secret stores](setup/secret-stores.md#credvanes-own-platform-secret-store). |
+| `OAUTH_ISSUER` | The OIDC issuer URL, whatever the provider. |
+| `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET` | The OIDC client. No default. The longer `MICRONAUT_SECURITY_OAUTH2_CLIENTS_KEYCLOAK_*` names still work and win when both are set. |
+| `CREDVANE_SOURCE_URL` (`credvane.source-url`) | Where the **Source** link at the bottom of the app's navigation points. Default `https://github.com/commitwisedev/credvane`. If you run a modified Credvane for other people, the AGPL-3.0 (section 13) asks you to offer them its source: point this at your modified code. |
+| `CREDVANE_PUBLIC_URL` (`credvane.public-url`) | The address people use, for example `https://credvane.example.com`. Marks the session cookie `Secure` behind a TLS proxy, and is the base of links in emails (without it, emails have no links). |
+
+## Organization and admins
+
+| Variable (property) | Default | Meaning |
+|---|---|---|
+| `CREDVANE_ADMINS` (`credvane.default-org.admins`) | none | Bootstrap admins: comma-separated emails that are always admins. Read on every request, never stored. |
+| `CREDVANE_ADMIN_GROUPS` (`credvane.default-org.admin-groups`) | `credvane-admins` | Identity provider groups or roles whose members are admins, read from the token's `groups`, `roles` and `realm_access.roles`. Read on every request, in addition to the groups on Settings → Admins. |
+| `CREDVANE_ORG_NAME` (`credvane.default-org.name`) | `Credvane` | First start only: the organization's name. After that, Settings → General owns it. |
+| `CREDVANE_ORG_DOMAIN` (`credvane.default-org.domain`) | none | First start only: only emails on this domain may join. Empty: anyone the identity provider lets in. |
+| `CREDVANE_REQUIRE_VERIFIED_EMAIL` (`credvane.auth.require-verified-email`) | `true` | Refuse a token whose `email_verified` is not true. Turn off only for a provider that cannot send it and whose emails are verified (see [Keycloak](setup/keycloak.md)). |
+| `CREDVANE_SESSION_SECONDS` (`credvane.session.seconds`) | `28800` | How long a sign-in lasts at most, however active the person is (8 hours). |
+| `CREDVANE_SESSION_IDLE_SECONDS` (`credvane.session.idle-seconds`) | `3600` | How long a sign-in lasts without a request (1 hour). |
+
+Sign-ins are kept on the server, in Postgres. Logging out, or deactivating a person, ends their sign-ins at once.
+Group changes at the identity provider, including leaving an admin group, apply at the next sign-in.
+
+## Background work
+
+| Property | Default | Meaning |
+|---|---|---|
+| `credvane.validation.interval` | `PT6H` | How often active and degraded credentials are checked again. |
+| `credvane.validation.pending-retry` | `PT15M` | How often a credential that could not be checked yet is tried again, after quick retries at 30 seconds, 1 and 2 minutes. |
+| `credvane.notifications.sweep-interval` | `P1D` | How often expiring items are announced and notices resolved. |
+| `credvane.access-reviews.remind-interval` | `PT6H` | How often Credvane looks for access review reminders to send. |
+| `credvane.audit.forward-settle` | `PT30S` | Audit streams send entries older than this. |
+| `credvane.audit.forward-interval` | `PT10S` | How often each audit stream checks for new entries. |
+| `credvane.audit.forward-batch` | `500` | Entries per request to an audit stream. |
+| `credvane.audit.forward-budget` | `PT30S` | How long one audit stream run keeps sending. |
+| `credvane.audit.purge-interval` | `P1D` | How often entries past the retention are deleted. |
+| `credvane.jobs.enabled` | `true` | Run background jobs on this instance. |
+| `credvane.jobs.poll-interval` | `2s` | How often the job runner looks for work. |
+
+## Outbound calls and stores
+
+| Variable (property) | Default | Meaning |
+|---|---|---|
+| `credvane.sources.allow-private-hosts` | `false` | Allow source, issuer and SMTP addresses on loopback or private networks, and plain `http` and unencrypted SMTP. For development and tests. |
+| `credvane.secret-stores.ambient-credentials` | `true` | Let per-organization stores sign in as the identity Credvane runs as (AWS default chain, Azure workload or managed identity, Google metadata). See [secret stores](setup/secret-stores.md#how-saving-works). |
+| `CREDVANE_SECRET_STORE_PLATFORM_VERIFY_ON_START` | `true` | Write, read and delete a probe value in the platform store at startup, and refuse to start if that fails. |
+| `CREDVANE_SECRET_STORE_MEMORY_ENABLED` (`credvane.secret-store.memory.enabled`) | `false` | Allow the in-memory store. Development and tests only: values are lost on restart. |
+
+## APIs
+
+| Variable (property) | Default | Meaning |
+|---|---|---|
+| `CREDVANE_ADMIN_API_RATE_LIMIT_PER_MINUTE` (`credvane.admin-api.rate-limit-per-minute`) | `300` | Requests per admin API key per minute before `429`; 0 turns it off. Per instance. |
+| `CREDVANE_CLI_SESSION_LIFETIME` (`credvane.cli.session-lifetime`) | `12h` | How long a CLI session from `credvane login` in the browser lasts; never longer than the organization's exchange token maximum. See [the CLI](tasks/cli.md#sign-in-with-your-browser). |
+
+## Local development only
+
+`mise` loads `.env.local` (see `.env.example`), which `mise run keycloak-setup` writes, including the `OAUTH_*`
+variables above. See
+[development](../develop/development.md).

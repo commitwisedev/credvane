@@ -1,0 +1,219 @@
+# Deploying Credvane
+
+A documented single-instance deployment: the container image, the configuration it needs, health checks, and how to
+back up and restore its data. For local development use [development](../../develop/development.md) instead; for the design, see
+[architecture](../../develop/architecture.md).
+
+Credvane is a single stateless Java service that also serves its web app. It keeps metadata in **Postgres** and
+credential **values** in a secret store (**OpenBao** by default), and signs people in through an **OIDC provider**
+(Keycloak). Nothing is stored on the container's filesystem, so the service itself needs no volume — but the Postgres
+and OpenBao it points at do, and both must be backed up (see [Backup and restore](#backup-and-restore)).
+
+## What you need
+
+| Dependency | Purpose | Notes |
+|---|---|---|
+| Postgres 14+ | Credvane's metadata, in the `credvane` schema | Flyway creates the schema and runs migrations on start. |
+| OpenBao (or Vault) | Credvane's platform secret store: credential values, the value-fingerprint key, store secrets | Another backend can hold the platform store; see [secret stores](secret-stores.md). |
+| An OIDC provider | Sign-in (Keycloak is the tested one) | Credvane is an OIDC client; it needs issuer, client id and client secret. |
+| A TLS-terminating reverse proxy | HTTPS and a stable public URL | So the session cookie can be marked `Secure`. |
+
+## The image
+
+Every merge to `main` publishes the image to `ghcr.io/commitwisedev/credvane` (tags `latest` and the commit
+SHA), and every version tag publishes that version. Each image is signed and has a build provenance attestation and an
+SBOM, made by the image workflow with its GitHub identity (Sigstore; there is no key to download). Check an image
+before you run it:
+
+```bash
+gh attestation verify oci://ghcr.io/commitwisedev/credvane:latest -R commitwisedev/credvane
+```
+
+```bash
+cosign verify ghcr.io/commitwisedev/credvane:latest \
+  --certificate-identity-regexp '^https://github\.com/commitwisedev/credvane/\.github/workflows/docker-image\.yaml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+Pin the digest you verified (`ghcr.io/commitwisedev/credvane@sha256:...`) rather than `latest` in production.
+
+To build it yourself, the [`Dockerfile`](../../../Dockerfile) at the repository root builds the web app and the
+server into one image. Build from the repository root:
+
+```
+docker build -t credvane:latest .
+```
+
+The image runs as a non-root user and listens on `9091`. Run it with the configuration below, for example:
+
+```
+docker run --rm -p 9091:9091 --env-file credvane.env credvane:latest
+```
+
+In a compose or Kubernetes setup, pass the same variables as the container's environment and add a health probe (see
+[Health and readiness](#health-and-readiness)).
+
+## Configuration
+
+Credvane reads configuration from environment variables only (it does not read `.env` files; that is a development
+convenience of `mise`). Micronaut maps an environment variable to a configuration property by upper-casing and
+replacing `.`/`-` with `_`, so any property in `application.yml` can be overridden this way.
+
+**Do not set `MICRONAUT_ENVIRONMENTS=dev`.** The `dev` profile opens the management endpoints anonymously, allows
+private-network outbound calls, and enables the control panel. A production container runs the default profile (no
+`MICRONAUT_ENVIRONMENTS`). Images built before December 2026 fell back to `dev` when the variable was unset; see
+[Upgrades](#upgrades).
+
+### Required
+
+| Variable | What it sets |
+|---|---|
+| `DATASOURCES_DEFAULT_URL` | Postgres JDBC URL. Keep `?currentSchema=credvane`, e.g. `jdbc:postgresql://db.internal:5432/credvane?currentSchema=credvane`. |
+| `DATASOURCES_DEFAULT_USERNAME` | Postgres user (needs rights to create and migrate the `credvane` schema). |
+| `DATASOURCES_DEFAULT_PASSWORD` | Postgres password. |
+| `CREDVANE_SECRET_STORE_PLATFORM_TYPE` | Credvane's platform secret store backend: `bao` (OpenBao), `vault`, `aws`, `azure` or `gcp`. The backend's own fields follow as `CREDVANE_SECRET_STORE_*` — see [secret stores](secret-stores.md) for each. There is no default; Credvane will not start without a platform store (or `CREDVANE_SECRET_STORE_MEMORY_ENABLED=true` for dev/test only). |
+| `CREDVANE_SECRET_STORE_ADDRESS`, `CREDVANE_SECRET_STORE_TOKEN` | For `bao`/`vault`: the server address and a token with create/read/update/delete on the mount (`CREDVANE_SECRET_STORE_MOUNT`, default `secret`) and prefix (`CREDVANE_SECRET_STORE_PREFIX`, default `credvane`). AppRole and the cloud backends' ambient/workload identity are in [secret stores](secret-stores.md). |
+| `OAUTH_ISSUER` | OIDC issuer URL (its `.well-known/openid-configuration` must be reachable from the container). Whatever the provider, the sign-in route is `/oauth/login/keycloak`. |
+| `OAUTH_CLIENT_ID` | OIDC client id. |
+| `OAUTH_CLIENT_SECRET` | OIDC client secret. |
+| `CREDVANE_PUBLIC_URL` | The address people use, e.g. `https://credvane.example.com`. Its scheme marks the session cookie `Secure` behind a TLS-terminating proxy, and it must match the OIDC redirect URI registered at the provider. |
+
+The `OAUTH_*` names are read in every environment. The Micronaut names they stand for
+(`MICRONAUT_SECURITY_OAUTH2_CLIENTS_KEYCLOAK_OPENID_ISSUER`, `_CLIENT_ID`, `_CLIENT_SECRET`) still work, and win when
+both are set.
+
+Register the OIDC client at the provider with the redirect URI `${CREDVANE_PUBLIC_URL}/oauth/callback/keycloak` and
+the post-logout redirect URI `${CREDVANE_PUBLIC_URL}/logout`. See [Keycloak](keycloak.md) for the realm, client and
+admin-group setup.
+
+### Admins and organization
+
+At least one of these so someone can administer the instance; admin membership is re-read from configuration on every
+request, so it always restores access. There is no default bootstrap admin: with `CREDVANE_ADMINS` unset, only
+members of the admin groups are admins.
+
+| Variable | What it sets |
+|---|---|
+| `CREDVANE_ADMINS` | Comma-separated emails that are always admins (bootstrap). No default. |
+| `CREDVANE_ADMIN_GROUPS` | Comma-separated identity-provider groups/roles whose members are admins (default `credvane-admins`). |
+| `CREDVANE_ORG_NAME` | First start only: the default organization's display name (default `Credvane`). |
+| `CREDVANE_ORG_DOMAIN` | If set, only people whose email is on this domain may sign in. |
+
+### Optional
+
+| Variable | Default | What it sets |
+|---|---|---|
+| `CREDVANE_SECRET_STORE_MOUNT`, `CREDVANE_SECRET_STORE_PREFIX` | `secret`, `credvane` | `bao`/`vault`: the KV v2 mount and the path prefix Credvane writes under. |
+| `CREDVANE_SECRET_STORE_PLATFORM_VERIFY_ON_START` | `true` | Round-trip a probe value at boot and refuse to start if the platform store cannot hold it. |
+
+## First start
+
+On start the service applies the Flyway migrations in the `credvane` schema (creating it if missing) and seeds the
+default organization from `CREDVANE_ORG_*`. It then listens on `9091`. Open `CREDVANE_PUBLIC_URL`, sign in through the
+provider, and the first bootstrap admin (an email in `CREDVANE_ADMINS`, or a member of an admin group) can configure
+sources, specs and the organization's secret store.
+
+## Health and readiness
+
+The service exposes the management module's health endpoints, which need no sign-in so that a load balancer or
+orchestrator can probe them:
+
+| Endpoint | Use |
+|---|---|
+| `GET /health` | Overall status (`{"status":"UP"}` / `"DOWN"`), aggregating the built-in indicators including the Postgres datasource. Component details are hidden from anonymous callers. |
+| `GET /health/liveness` | Liveness probe: restart the container if this fails. |
+| `GET /health/readiness` | Readiness probe: stop routing traffic if this fails. |
+
+Probe over HTTP against port `9091` — prefer an HTTP probe the platform performs itself, so nothing extra has to be
+installed in the container:
+
+- **Kubernetes:** `livenessProbe` → `httpGet` on `/health/liveness`, `readinessProbe` → `httpGet` on
+  `/health/readiness`, both port `9091`. No in-container tooling is needed.
+- **Docker Compose:** a `HEALTHCHECK` runs *inside* the container, which is a minimal JRE image without `curl`/`wget`,
+  so either add such a tool to the image or have the surrounding proxy/load balancer probe `/health` instead.
+
+The other management endpoints (`/prometheus`, `/metrics`, `/env`, `/beans`, …) require authentication and are not
+reachable anonymously; scrape Prometheus over an internal network or with a credentialed scraper.
+
+## Behind a reverse proxy
+
+Run Credvane behind a proxy that terminates TLS. Set `CREDVANE_PUBLIC_URL` to the external `https://` address so the
+session cookie is marked `Secure`, forward `Host` and the standard `X-Forwarded-*` headers, and make sure the OIDC
+redirect URI registered at the provider is `${CREDVANE_PUBLIC_URL}/oauth/callback/keycloak`. The web app shares the
+service's origin (no CORS), so nothing else needs to be exposed.
+
+## Backup and restore
+
+Credvane's own container is stateless; its state lives in Postgres and OpenBao. **Back up both, and keep them
+consistent** — a credential row in Postgres references a value in OpenBao, so a Postgres backup without the matching
+OpenBao state (or the reverse) leaves dangling references. Take the two backups close together, ideally during low
+activity, and restore them as a pair.
+
+> Losing OpenBao loses every credential value **and** the value-fingerprint key (`credvane/value-fingerprint-key`),
+> which cannot be regenerated without re-fingerprinting. Treat the OpenBao backup and its unseal/recovery keys as the
+> most sensitive artifact you hold.
+
+### Postgres
+
+Back up the `credvane` schema (or the whole database):
+
+```
+pg_dump --format=custom --schema=credvane "$DATABASE_URL" > credvane-db-$(date +%F).dump
+```
+
+Restore into an empty database/schema:
+
+```
+pg_restore --clean --if-exists --dbname "$DATABASE_URL" credvane-db-YYYY-MM-DD.dump
+```
+
+### OpenBao
+
+How you back up OpenBao depends on its storage backend:
+
+- **Integrated storage (raft):** take a snapshot, which captures all data and can be restored into a fresh cluster:
+
+  ```
+  bao operator raft snapshot save credvane-bao-$(date +%F).snap
+  # restore into a running, unsealed target:
+  bao operator raft snapshot restore credvane-bao-YYYY-MM-DD.snap
+  ```
+
+- **Other backends (file, Consul, a cloud KV):** back up and restore that backend's storage directly, per OpenBao's
+  storage documentation.
+
+Store the **unseal (or recovery) keys** and the snapshot separately and securely: a restored OpenBao is sealed and
+cannot serve values until it is unsealed with those keys. After restoring OpenBao, give Credvane a valid
+`CREDVANE_SECRET_STORE_TOKEN` for the restored instance.
+
+### Verifying a restore
+
+Restore both into a staging environment, start Credvane against them, sign in, and reveal a known credential: a value
+that reveals correctly confirms the Postgres reference and the OpenBao value line up and that the fingerprint key
+survived.
+
+## Upgrades
+
+Replace the image with a newer tag and restart. Flyway applies any new migrations in the `credvane` schema on start;
+take a Postgres backup first so a bad migration can be rolled back. Roll out one version at a time.
+
+### Upgrading from an image that ran the `dev` profile
+
+Until December 2026 the image used the `dev` profile whenever `MICRONAUT_ENVIRONMENTS` was unset (its log said
+`Established active environments: [dev]`). It no longer does. A deployment that relied on that, without knowing it,
+changes in these ways:
+
+| Was allowed by `dev` | Now | What to do |
+|---|---|---|
+| Sign-in from `OAUTH_ISSUER`, `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET` | Still read, in every environment | Nothing |
+| A default client id (`credvane`) and issuer (`http://localhost:8180/realms/credvane`) | No defaults | Set `OAUTH_CLIENT_ID` and `OAUTH_ISSUER` |
+| Secret stores, sources, issuers and SMTP on private addresses or plain `http` | Refused; a platform store on a private address stops the start | Use public `https` addresses, or set `CREDVANE_SOURCES_ALLOW_PRIVATE_HOSTS=true` if they are on your own network |
+| Management endpoints (`/env`, `/beans`, `/prometheus`, ...) without sign-in, the control panel, `/swagger/` | Sign-in required; the control panel and the API document are not served | Scrape metrics with credentials |
+
+Check the log line after the upgrade: it should name no environment, or the ones you set.
+
+## Running several instances
+
+This guide is for a single instance, which is enough for an evaluation. The service is stateless and the background job
+queue claims work with `FOR UPDATE SKIP LOCKED`, so several replicas can run against the same Postgres and OpenBao
+without extra coordination; a Helm chart and a full high-availability story are [roadmap D2](../../roadmap.md#next).

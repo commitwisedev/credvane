@@ -1,0 +1,80 @@
+# Sources
+
+A source is the service a credential belongs to: GitHub, GitLab, Gitea, Forgejo, Cloudflare, or any HTTP API that takes
+a key.
+Each credential spec names one source, and the source decides how Credvane checks a credential for that spec.
+
+| Source | Id | What Credvane can check | Guide |
+|---|---|---|---|
+| [GitHub](github.md) | `github` | The token works, its exact scopes, its expiry, and which GitHub account it belongs to. Revokes at GitHub | [github.md](github.md) |
+| [GitLab](gitlab.md) | `gitlab` | The token works, its exact scopes, its expiry, and which GitLab user it belongs to. Revokes at GitLab | [gitlab.md](gitlab.md) |
+| [Gitea](gitea.md) | `gitea` | The token works and which Gitea account it belongs to (attested: Gitea cannot report scopes or expiry). Cannot revoke at Gitea | [gitea.md](gitea.md) |
+| [Forgejo](forgejo.md) | `forgejo` | The token works, which Forgejo account it belongs to, and, on a recent Forgejo, its exact scopes (otherwise attested). Forgejo reports no expiry. Cannot revoke at Forgejo | [forgejo.md](forgejo.md) |
+| [Cloudflare](cloudflare.md) | `cloudflare` | The token works and its expiry; its exact permission groups when the token has API Tokens Read (otherwise attested). Cannot revoke at Cloudflare | [cloudflare.md](cloudflare.md) |
+| [API key sources](api-key.md) | `apikey:<key>`, and the original `apikey` | The key works (a probe request succeeds). One source per service, from 25 presets (OpenAI, Datadog, Cloudflare, ...) or your own settings | [api-key.md](api-key.md) |
+
+Admins configure sources on **Admin → Sources** and define specs on **Admin → Specs**.
+
+## How validation works
+
+1. Someone adds a credential for a spec. It is stored in the secret store and starts as **Pending**.
+2. In the background, Credvane asks the source about the value and gets one of three answers:
+   - **live**: the source accepted it, possibly reporting its scopes, expiry and account;
+   - **dead**: the source rejected it (for example a 401);
+   - **unknown**: the source could not be reached or gave an unexpected answer.
+3. Credvane compares the answer with the spec:
+
+| Source answer | Result |
+|---|---|
+| live, scopes reported and **exactly equal** to the spec's scopes | **Active**, verified |
+| live, scopes reported but different (missing **or** extra) | **Rejected** on first check; **Degraded** later |
+| live, scopes not reported | **Active**, attested, only if the spec allows unverified credentials; otherwise **Rejected** / **Degraded** |
+| dead | **Rejected** on first check; later **Revoked** (or **Expired** when its known expiry has passed) |
+| unknown | No change. Retried after 30 seconds, 1 minute and 2 minutes. After that, a credential that was never checked is tried every 15 minutes (`credvane.validation.pending-retry`) and shows why (`not checked yet: ...`); a checked one waits for its next scheduled check |
+
+A rejected credential's value is deleted from the secret store straight away.
+
+Further rules:
+
+- **One current value per credential.** A new value for a spec is checked while the current one keeps working. Once it
+  passes, the older values for that spec are revoked as *replaced by a newer value* and deleted. If it fails, nothing
+  changes.
+- **One account per source.** All of a person's credentials for one source must belong to the same source
+  account. A token for another spec from a different GitHub user is rejected, so people cannot use a colleague's or a
+  shared token. A new value for the same spec may come from another account: it replaces the old one.
+- **The account must not change.** If a later check reports a different account for the same credential, it becomes
+  Degraded.
+
+## Revoking at the source
+
+Revoking a credential in Credvane always stops it being served and deletes its value. Where the source allows it,
+Credvane also revokes it there: GitHub (requested through GitHub's revocation API; the next check confirms it), GitLab
+(confirmed), and API key sources with a `revokeUrl`. A value replaced by a newer one is revoked at the source too,
+unless its spec's **Revoke replaced values** switch is off. Each revoked value says what happened at the source; when
+it could not be revoked there, revoke it yourself at the source.
+
+Active and degraded credentials are checked again every 6 hours (`credvane.validation.interval`, an ISO-8601
+duration such as `PT6H`).
+
+## Verified and attested
+
+- **Verified**: the source reported the credential's scopes and they match the spec. GitHub classic tokens, GitLab
+  tokens, tokens from a recent Forgejo and Cloudflare tokens with API Tokens Read can be verified, so only GitHub,
+  GitLab, Forgejo and Cloudflare specs have scopes; the spec form hides them for other sources.
+- **Attested**: the source confirmed the credential works but cannot say what it may do. The person adding it vouches
+  that it matches the spec. For GitHub, a spec accepts attested credentials (fine-grained tokens) only when **Accept
+  credentials the source cannot verify** is switched on; the same switch decides for a Forgejo that cannot report a
+  token's scopes and for a Cloudflare token without API Tokens Read. Gitea and API key specs always accept them,
+  since nothing else is possible.
+
+## Which addresses sources may call
+
+Source addresses (a GitHub Enterprise base URL, an API key probe URL, any setting ending in `Url`) are set by admins,
+so Credvane only calls public `https` addresses. Loopback, private, link-local and unique-local addresses are refused.
+For local development and tests, `credvane.sources.allow-private-hosts: true` lifts this and allows `http`.
+
+## Adding a source
+
+Sources are Java classes implementing `dev.credvane.source.CredentialSource` (see
+[architecture](../../develop/architecture.md)). An adapter only reports facts (`Inspection`); the rules above live in
+`VerdictEvaluator` and `CredentialValidator`, so every source is judged the same way.

@@ -1,0 +1,34 @@
+# Roadmap
+
+What is built and what is next. Credvane is an early, working product for one organization per installation.
+
+## Built
+
+| Area | What |
+|---|---|
+| Specs and credentials | Admins declare specs; people add matching credentials, checked with the source when added and every few hours. |
+| Sources | GitHub (classic tokens), GitLab, Gitea, Forgejo, Cloudflare, and API key sources (25 presets). See [sources](guide/sources/README.md). |
+| Secret stores | Credvane's own store, OpenBao, HashiCorp Vault, AWS Secrets Manager, Azure Key Vault, Google Secret Manager. Azure and Google are not yet tried against a real vault or project. |
+| Reading credentials | Exchange tokens, and workload identity: CI jobs, pods and agents read with their own OIDC token. |
+| CLI | `login` (in the browser or with a token), `ls`, `get`, `env`, `run`, `inject`, with log masking in CI. Releases are signed and have build provenance. In [credvane-cli](https://github.com/commitwisedev/credvane-cli). |
+| CI integrations | The GitHub Action, the Buildkite plugin and the GitLab template. Tested against stand-ins only, not yet on real runners. |
+| Offboarding and leaks | Who depends on what, revoke at the source, one-action offboarding, SCIM, leak response. |
+| Governance | Notifications, access reviews, the audit log with export, SIEM streaming and retention. |
+| Automation | The versioned admin API and the [Terraform provider](https://github.com/commitwisedev/terraform-provider-credvane). |
+| Deployment | The container image (signed, with build provenance and an SBOM), health checks, backup and restore guidance. One instance. |
+
+## Next
+
+- **Short-lived credentials:** a GitHub App source that mints an installation token per read, so nothing long-lived is
+  stored.
+- **Hardening:** a threat model, specs that are never shown to people (applications only), approval before a token for
+  a sensitive spec, rate limits on the machine API and sign-in.
+- **Deployment:** a Helm chart, running several instances, and caching on the machine API so a short outage does not
+  fail deploys.
+- **CI:** trying the integrations on real runners, and checking the CLI's signature in the Buildkite plugin and GitLab
+  template (they check its SHA-256 today).
+
+## Not planned for now
+
+- Discovering tokens created outside Credvane.
+- Fine-grained GitHub tokens: GitHub does not report their permissions to the token itself.

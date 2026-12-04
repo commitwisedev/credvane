@@ -1,0 +1,178 @@
+# Development
+
+How to build, run and test Credvane on your machine. For how the code is organised, see
+[architecture](architecture.md).
+
+## Tools
+
+[mise](https://mise.jdx.dev) installs the toolchain listed in `mise.toml`: Java 25 (Temurin), Node 26, pnpm, and Go
+(for the CLI). Run
+commands through it so the right versions are used:
+
+```
+mise install
+cd server && mise exec -- ./gradlew test
+```
+
+Docker is needed for the local services and for the tests (Testcontainers).
+
+## Local services
+
+`docs/dev/docker-compose.deps.yaml` runs what Credvane needs locally:
+
+| Service | Address | Used for |
+|---|---|---|
+| Postgres | `localhost:5432`, user `postgres` / `postgres` | Credvane's data, in the `credvane` schema of database `postgres` |
+| OpenBao | `http://localhost:8200`, token `root` | Credvane's secret store (KV v2 at `secret/`) |
+| Keycloak | `http://localhost:8180`, admin `admin` / `admin` | Sign-in (see [Keycloak](../guide/setup/keycloak.md)) |
+
+```
+docker compose -f docs/dev/docker-compose.deps.yaml up -d postgres openbao keycloak
+```
+
+All services keep their data in Docker volumes, so it survives restarts. The manual test plans that need other
+services start them from their own compose files: WireMock in `docs/testing/09-provider-api-key/`, Gitea in
+`docs/testing/17-provider-gitea/`, Vault in `docs/testing/03-secret-store-vault/`.
+
+### OpenBao
+
+OpenBao runs as a real (not dev-mode) server with persistent storage. `docs/dev/openbao/start.sh` initialises it on first
+start, enables KV v2 at `secret/`, creates a root token with the id `root` (`OPENBAO_DEV_ROOT_TOKEN` changes it), and
+unseals it on every start. The unseal key is stored in the volume next to the data, which is fine for local use only.
+
+To start with an empty OpenBao:
+
+```
+docker compose -f docs/dev/docker-compose.deps.yaml down openbao
+docker volume rm credvane_openbao-data
+docker compose -f docs/dev/docker-compose.deps.yaml up -d openbao
+```
+
+### Postgres
+
+Flyway creates the `credvane` schema and runs the migrations in `server/src/main/resources/db/migration` on startup. To
+start over with an empty database:
+
+```
+mise run db-reset
+```
+
+It asks before dropping the schema; `mise --yes run db-reset` skips the question. The next start of Credvane recreates
+everything, including the default organization. Credential values already written to OpenBao are not removed.
+
+### Keycloak
+
+Set up the realm with one command:
+
+```
+CREDVANE_SETUP_ADMIN_EMAIL=you@example.com mise run keycloak-setup
+```
+
+It asks which realm to set up, listing the existing ones and suggesting `credvane` (set `CREDVANE_REALM` to skip
+the question; without a terminal it is required). Then it creates or completes that realm, the `credvane` client,
+the groups claim and the `credvane-admins` group, creates you as a user in that group (printing a generated
+password), and writes the issuer, client id, client secret and a cookie signing secret to `.env.local`. It only adds
+what is missing, so it is safe to run again and against an existing realm. Settings such as `KEYCLOAK_URL`, `CREDVANE_REALM` and `CREDVANE_URL` are listed in
+`.env.example` and at the top of `docs/dev/keycloak/setup.py`. Set `KEYCLOAK_URL` and `CREDVANE_URL` to the addresses your
+browser uses: Keycloak puts that address in the token's issuer, and Credvane's sign-in callback must match it.
+
+To do it by hand, or for a Keycloak that is not yours, follow [Keycloak](../guide/setup/keycloak.md).
+
+## Secrets and local settings
+
+Micronaut reads configuration from environment variables; it does not read `.env` files. mise does: `mise.toml` loads
+`.env.local` into every command it runs (`cd server && mise exec -- ./gradlew run`, `pnpm`, tasks). `.env.local` is not committed.
+
+```
+cp .env.example .env.local     # or let mise run keycloak-setup create it
+```
+
+`application-dev.yml` has no default client secret on purpose: without `OAUTH_CLIENT_SECRET`, the app stops at
+startup. Do not put `MICRONAUT_ENVIRONMENTS` in `.env.local`, because the tests would pick it up too.
+
+If you start the app from an IDE instead of through mise, give the run configuration the same variables.
+
+## Run the app
+
+```
+cd server && MICRONAUT_ENVIRONMENTS=dev mise exec -- ./gradlew run
+```
+
+Credvane listens on port 9091. The `dev` environment loads `application-dev.yml`: the Keycloak client, open
+management endpoints, Swagger UI at `/swagger-ui`, and `credvane.sources.allow-private-hosts: true` so sources on
+your network can be probed.
+
+Useful settings (environment variables):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OAUTH_ISSUER` | `http://localhost:8180/realms/credvane` | The Keycloak realm |
+| `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET` | `credvane`, none | The Keycloak client |
+| `CREDVANE_SECRET_STORE_PLATFORM_TYPE` + `CREDVANE_SECRET_STORE_ADDRESS`/`TOKEN` | `bao`, `http://localhost:8200`, `root` (in `.env.example`) | Credvane's platform secret store — configured the same way as a deployment |
+| `CREDVANE_ADMIN_GROUPS` | `credvane-admins` | Identity provider groups or roles that make admins |
+| `CREDVANE_ADMINS` | | Emails that are always admins |
+| `CREDVANE_ORG_NAME`, `CREDVANE_ORG_DOMAIN` | `Credvane`, any | The default organization's name and email domain, on first start only |
+
+The full list, with comments, is in `server/src/main/resources/application.yml`.
+
+## Work on the web app
+
+The React app is in `web/`. Gradle builds it into the jar, but for quick changes run Vite:
+
+```
+cd web
+mise exec -- pnpm install
+mise exec -- pnpm dev
+```
+
+Vite serves `http://localhost:5173` and forwards API calls and sign-in redirects to the backend on port 9091
+(`CREDVANE_BACKEND` points it elsewhere). Sign in through `http://localhost:9091` first if the redirect URI in
+Keycloak only lists that address.
+
+`pnpm build`, `pnpm typecheck` and `pnpm test` work on their own too.
+
+## Tests
+
+```
+cd server && mise exec -- ./gradlew test                 # Java and frontend tests
+cd server && mise exec -- ./gradlew test -PskipFrontend  # Java only, without building the web app
+cd web && mise exec -- pnpm test       # frontend only (Vitest)
+```
+
+The CLI and the CI integrations are in [credvane-cli](https://github.com/commitwisedev/credvane-cli), with their own
+tests and release steps. To try the CLI against a real server, start `DevServer` (below), sign in as alice, create a
+token on **Tokens**, and run `go run ./cmd/credvane login --url http://127.0.0.1:18080` in that repository.
+
+Java tests start a throwaway Postgres with Testcontainers and use an in-memory secret store, so they do not touch your
+local services. Tests sign in by sending an `X-Test-User: email|group1,group2` header, which only exists on the test
+classpath.
+
+Two tests are tools that only run when asked:
+
+- `OpenBaoSecretStoreTest` checks the OpenBao client against a real OpenBao. Run it with `OPENBAO_TOKEN` set.
+- `DevServer` starts the whole app with seeded data and a fake source, without Keycloak:
+
+  ```
+  cd server && mise exec -- ./gradlew test --tests '*DevServer' -Ddevserver=20 -i
+  ```
+
+  It runs for the given number of minutes on `http://127.0.0.1:18080`. Sign in by opening
+  `http://127.0.0.1:18080/__login?user=alice@example.com&next=/` (or `user=root@example.com|credvane-admins` for an
+  admin).
+
+## Manual testing
+
+[`docs/testing/`](../testing/README.md) has one directory per scenario (sign-in, each secret store, each source, SCIM,
+workload identity, leak response, offboarding), with setup, numbered steps and the result to expect. Scenarios that need
+a cloud or another service include Terraform to create it with the right permissions.
+
+## Where things are written down
+
+- [`design.md`](design.md): what Credvane does, its data model and decisions.
+- [`implementation.md`](implementation.md): what is built, what is not, and decisions made while building.
+- [Architecture](architecture.md): how the code is organised.
+- The [guide](../guide/concepts.md) for people running and using Credvane; the [index](../README.md) lists every page.
+  A change that alters what people see or configure updates the guide page for it, and the
+  [configuration reference](../guide/configuration.md) for a new setting.
+
+`mise run docs-check` checks that every relative link and anchor in the Markdown resolves; CI runs it too.

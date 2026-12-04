@@ -1,0 +1,278 @@
+package dev.credvane.notification;
+
+import dev.credvane.adminapi.AdminApiKey;
+import dev.credvane.credential.Credential;
+import dev.credvane.credential.CredentialState;
+import dev.credvane.credential.CredentialValidator;
+import dev.credvane.exchange.ExchangeToken;
+import dev.credvane.leak.LeakService;
+import dev.credvane.offboarding.OffboardingReport;
+import dev.credvane.org.OrganizationService;
+import dev.credvane.org.OrganizationUser;
+import dev.credvane.spec.CredentialSpec;
+import dev.credvane.spec.CredentialSpecRepository;
+import io.micronaut.core.annotation.Nullable;
+import jakarta.inject.Singleton;
+
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Builds the notification for each thing Credvane notifies about and publishes it. Who hears about what:
+ *
+ * <ul>
+ *   <li>A person is emailed about their own credentials and exchange tokens.</li>
+ *   <li>Admins (a notice in the app, and the email channels subscribed to the event) hear about what belongs to an
+ *       identity, which has no one else to tell; about degraded credentials and credentials revoked at the source,
+ *       which may mean a policy problem or an incident whoever owns them; and about admin API keys, offboarding and
+ *       leaks.</li>
+ * </ul>
+ *
+ * Nothing here includes a credential value, a fingerprint or a token.
+ */
+@Singleton
+public class Notifications {
+
+    static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM yyyy").withZone(ZoneOffset.UTC);
+
+    private final Notifier notifier;
+    private final CredentialSpecRepository specs;
+    private final OrganizationService organizations;
+
+    public Notifications(Notifier notifier, CredentialSpecRepository specs, OrganizationService organizations) {
+        this.notifier = notifier;
+        this.specs = specs;
+        this.organizations = organizations;
+    }
+
+    // ---- credentials ----
+
+    /** The event a check's state change is, if it is one people hear about. */
+    public static Optional<NotificationEvent> eventFor(Credential before, Credential after) {
+        if (before.state() == after.state()) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(switch (after.state()) {
+            case REJECTED -> before.state() == CredentialState.PENDING ? NotificationEvent.CREDENTIAL_REJECTED : null;
+            case DEGRADED -> before.state() == CredentialState.ACTIVE ? NotificationEvent.CREDENTIAL_DEGRADED : null;
+            case EXPIRED -> NotificationEvent.CREDENTIAL_EXPIRED;
+            case REVOKED -> CredentialValidator.REVOKED_AT_PROVIDER.equals(after.sourceRevocation())
+                    ? NotificationEvent.CREDENTIAL_REVOKED_AT_SOURCE : null;
+            default -> null;
+        });
+    }
+
+    /** Publishes what a check that moved {@code before} to {@code after} means, if anything. */
+    public void credentialChecked(Credential before, Credential after) {
+        eventFor(before, after).ifPresent(event -> {
+            CredentialSpec spec = specs.findById(after.specId()).orElse(null);
+            OrganizationUser owner = organizations.user(after.organizationId(), after.userId());
+            String what = specName(spec);
+            String title = switch (event) {
+                case CREDENTIAL_REJECTED -> what + " was not accepted";
+                case CREDENTIAL_DEGRADED -> what + " is degraded";
+                case CREDENTIAL_EXPIRED -> what + " has expired";
+                case CREDENTIAL_REVOKED_AT_SOURCE -> what + " was revoked at " + source(spec);
+                default -> what;
+            };
+            List<String> lines = credentialLines(spec, after, owner);
+            if (after.stateReason() != null) {
+                lines.add("Why: " + after.stateReason());
+            }
+            lines.add(switch (event) {
+                case CREDENTIAL_REJECTED -> "The value was discarded. Create one that matches the spec and add it again.";
+                case CREDENTIAL_EXPIRED, CREDENTIAL_REVOKED_AT_SOURCE ->
+                        "Applications reading it get no value until a new one is added.";
+                default -> "It is still served. Replace it with one that matches the spec.";
+            });
+            boolean everyone = event == NotificationEvent.CREDENTIAL_DEGRADED
+                    || event == NotificationEvent.CREDENTIAL_REVOKED_AT_SOURCE;
+            publishFor(owner, event, everyone, title, lines, credentialLink(owner), "credential", after.id());
+        });
+    }
+
+    /** A credential expires within {@code threshold} ("14 days", "3 days"). */
+    public void credentialExpiring(Credential credential, String threshold) {
+        CredentialSpec spec = specs.findById(credential.specId()).orElse(null);
+        OrganizationUser owner = organizations.user(credential.organizationId(), credential.userId());
+        List<String> lines = credentialLines(spec, credential, owner);
+        lines.add("Add a new value before then; applications pick it up on their next read.");
+        publishFor(owner, NotificationEvent.CREDENTIAL_EXPIRING, false,
+                specName(spec) + " expires within " + threshold, lines, credentialLink(owner), "credential",
+                credential.id());
+    }
+
+    // ---- exchange tokens and admin API keys ----
+
+    public void exchangeTokenExpiring(ExchangeToken token, String threshold) {
+        OrganizationUser owner = organizations.user(token.organizationId(), token.userId());
+        List<String> lines = new ArrayList<>();
+        lines.add("Application: " + token.application());
+        lines.add("Belongs to: " + owner.name());
+        lines.add("Expires: " + DAY.format(token.expiry()));
+        lines.add("Create a new token and give it to the application before then.");
+        String link = owner.isIdentity() ? "/admin/identities/" + owner.id() : "/tokens";
+        publishFor(owner, NotificationEvent.EXCHANGE_TOKEN_EXPIRING, false,
+                "The exchange token for " + token.application() + " expires within " + threshold, lines, link,
+                "exchange_token", token.id());
+    }
+
+    public void adminApiKeyExpiring(AdminApiKey key, String threshold) {
+        List<String> lines = List.of("Key: " + key.name(), "Expires: " + DAY.format(key.expiresAt()),
+                "Create a new key and update the automation that uses it (Terraform, CI) before then.");
+        notifier.publish(new Notification(key.organizationId(), NotificationEvent.ADMIN_API_KEY_EXPIRING, Set.of(),
+                true, "The admin API key " + key.name() + " expires within " + threshold, lines,
+                "/admin/settings/api-keys", "admin_api_key", key.id().toString()));
+    }
+
+    // ---- offboarding and leaks ----
+
+    public void offboardingFinished(UUID organizationId, UUID offboardingId, OffboardingReport report) {
+        List<String> lines = new ArrayList<>();
+        lines.add("Person: " + report.userName() + (report.email() == null ? "" : " <" + report.email() + ">"));
+        lines.add("Started by: " + (report.startedByName() == null ? "unknown" : report.startedByName()));
+        lines.add("Credentials revoked: " + report.credentials().size() + ", exchange tokens revoked: "
+                + report.tokens().stream().filter(OffboardingReport.TokenOutcome::revoked).count());
+        List<OffboardingReport.CredentialOutcome> manual = report.needsManualRevocation();
+        if (!manual.isEmpty()) {
+            lines.add("Revoke these at the source by hand:");
+            manual.forEach(c -> lines.add("  - " + c.specName() + " (" + c.source() + ")"
+                    + (c.sourceSubject() == null ? "" : ", account " + c.sourceSubject())
+                    + ": " + c.result() + (c.note() == null ? "" : ", " + c.note())));
+        }
+        if (!report.affected().isEmpty()) {
+            lines.add("Applications that read their credentials and need a new owner for them:");
+            report.affected().forEach(a -> lines.add("  - " + a.application() + " (" + a.specName() + ")"));
+        }
+        notifier.publish(new Notification(organizationId, NotificationEvent.OFFBOARDING_FINISHED, Set.of(), true,
+                report.userName() + " was offboarded", lines, "/admin/users", "offboarding",
+                offboardingId.toString()));
+    }
+
+    /** A leak lookup matched: the owners hear about theirs, admins about all of it. */
+    public void leakReported(UUID organizationId, LeakService.Report report, String reportedBy) {
+        Set<UUID> owners = new LinkedHashSet<>();
+        List<String> lines = new ArrayList<>();
+        lines.add("Reported by: " + reportedBy);
+        for (LeakService.CredentialMatch match : report.credentials()) {
+            if (!match.owner().isIdentity()) {
+                owners.add(match.owner().id());
+            }
+            lines.add("Credential: " + specName(match.spec()) + ", owned by " + match.owner().name() + ", state "
+                    + match.credential().state().name().toLowerCase(java.util.Locale.ROOT)
+                    + (match.credential().sourceSubject() == null ? ""
+                    : ", account " + match.credential().sourceSubject()));
+        }
+        if (report.token() != null) {
+            if (!report.token().owner().isIdentity()) {
+                owners.add(report.token().owner().id());
+            }
+            lines.add("Exchange token: " + report.token().token().application() + ", owned by "
+                    + report.token().owner().name());
+        }
+        lines.add("Revoke it and add a replacement: the value is no longer secret.");
+        notifier.publish(new Notification(organizationId, NotificationEvent.LEAK_REPORTED, owners, true,
+                "A leaked value matched " + (report.credentials().isEmpty() ? "an exchange token" : "a credential"),
+                lines, "/admin/leaks", null, null));
+    }
+
+    // ---- access reviews ----
+
+    /**
+     * A review started: each person with items is asked by email to answer, and the admins get a notice (it stays open
+     * until the review ends, since admins answer for identities) and an email to the channels.
+     */
+    public void accessReviewStarted(UUID organizationId, UUID reviewId, String name, Instant deadline,
+                                    java.util.Map<UUID, Integer> itemsByPerson, int items, int identityItems,
+                                    String startedBy) {
+        itemsByPerson.forEach((personId, count) -> notifier.publish(new Notification(organizationId,
+                NotificationEvent.ACCESS_REVIEW_STARTED, Set.of(personId), false,
+                "Access review: please review " + count + (count == 1 ? " credential" : " credentials") + " by "
+                        + DAY.format(deadline),
+                List.of("Review: " + name, "Started by: " + startedBy, "Deadline: " + DAY.format(deadline),
+                        "For each credential, confirm you still need it or revoke it. Your credentials page lists them."),
+                "/", null, null)));
+        List<String> lines = new ArrayList<>();
+        lines.add("Review: " + name);
+        lines.add("Started by: " + startedBy);
+        lines.add("Credentials to review: " + items + ", of which " + identityItems + " belong to identities and are"
+                + " answered by admins");
+        lines.add("Deadline: " + DAY.format(deadline));
+        notifier.publish(new Notification(organizationId, NotificationEvent.ACCESS_REVIEW_STARTED, Set.of(), true,
+                "Access review " + name + " started", lines, "/admin/access-reviews/" + reviewId, "access_review",
+                reviewId.toString()));
+    }
+
+    /** A person has not answered all of their items and the deadline is near. */
+    public void accessReviewReminder(UUID organizationId, String name, Instant deadline, UUID personId, int unanswered,
+                                     boolean revokeAtDeadline) {
+        notifier.publish(new Notification(organizationId, NotificationEvent.ACCESS_REVIEW_REMINDER, Set.of(personId),
+                false, "Access review: " + unanswered + (unanswered == 1 ? " credential" : " credentials")
+                + " still to review by " + DAY.format(deadline),
+                List.of("Review: " + name, "Deadline: " + DAY.format(deadline), revokeAtDeadline
+                        ? "Credentials you have not answered for by then are revoked."
+                        : "Credentials you have not answered for by then are flagged for the admins."),
+                "/", null, null));
+    }
+
+    /** A review closed: the admins get a notice and the channels an email with the outcome. */
+    public void accessReviewClosed(UUID organizationId, UUID reviewId, String name, List<String> lines) {
+        notifier.publish(new Notification(organizationId, NotificationEvent.ACCESS_REVIEW_CLOSED, Set.of(), true,
+                "Access review " + name + " closed", lines, "/admin/access-reviews/" + reviewId, "access_review",
+                reviewId.toString()));
+    }
+
+    // ---- audit streams ----
+
+    /** An audit stream has not delivered for a while: the SIEM is missing entries, and retention is held back. */
+    public void auditStreamFailing(UUID organizationId, UUID streamId, String name, Instant since, String error) {
+        notifier.publish(new Notification(organizationId, NotificationEvent.AUDIT_STREAM_FAILING, Set.of(), true,
+                "The audit stream " + name + " is failing",
+                List.of("Stream: " + name, "Failing since: " + DAY.format(since), "Last error: " + error,
+                        "Entries are kept and sent once it works again; until then they are not deleted by retention."),
+                "/admin/settings/audit", "audit_stream", streamId.toString()));
+    }
+
+    // ---- helpers ----
+
+    /** Identities have no one to tell but the admins; people are told themselves. */
+    private void publishFor(OrganizationUser owner, NotificationEvent event, boolean alsoAdmins, String title,
+                            List<String> lines, String link, String targetType, UUID targetId) {
+        boolean identity = owner.isIdentity();
+        notifier.publish(new Notification(owner.organizationId(), event, identity ? Set.of() : Set.of(owner.id()),
+                identity || alsoAdmins, title, List.copyOf(lines), link, targetType, targetId.toString()));
+    }
+
+    private static List<String> credentialLines(@Nullable CredentialSpec spec, Credential credential,
+                                                OrganizationUser owner) {
+        List<String> lines = new ArrayList<>();
+        lines.add("Spec: " + specName(spec) + (spec == null ? "" : " (" + spec.key() + ")"));
+        lines.add("Source: " + source(spec) + (credential.sourceSubject() == null ? ""
+                : ", account " + credential.sourceSubject()));
+        lines.add("Belongs to: " + owner.name() + (owner.isIdentity() ? " (identity)" : ""));
+        Instant expiry = credential.expiry();
+        if (expiry != null) {
+            lines.add("Expires: " + DAY.format(expiry));
+        }
+        return lines;
+    }
+
+    private static String credentialLink(OrganizationUser owner) {
+        return owner.isIdentity() ? "/admin/identities/" + owner.id() : "/";
+    }
+
+    private static String specName(@Nullable CredentialSpec spec) {
+        return spec == null ? "A credential" : spec.name();
+    }
+
+    private static String source(@Nullable CredentialSpec spec) {
+        return spec == null ? "its source" : spec.source();
+    }
+}

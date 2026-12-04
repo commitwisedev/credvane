@@ -1,0 +1,30 @@
+[tools]
+java = "temurin-25"
+node = "26"
+pnpm = "12"
+
+[env]
+# Local secrets and overrides, not committed: copy .env.example to .env.local, or let `mise run keycloak-setup` write
+# it. Every command run through mise (gradlew, pnpm, tasks) gets these variables.
+_.file = ".env.local"
+# The local Postgres from docs/dev/docker-compose.deps.yaml; override to point the tasks elsewhere.
+CREDVANE_DB_CONTAINER = "credvane-postgres"
+CREDVANE_DB_NAME = "postgres"
+CREDVANE_DB_SCHEMA = "credvane"
+
+[tasks.db-reset]
+description = "Drop Credvane's schema in the local Postgres; Flyway recreates it on the next start"
+confirm = "Delete all of Credvane's data in the local Postgres?"
+run = '''
+docker exec "$CREDVANE_DB_CONTAINER" psql -U postgres -d "$CREDVANE_DB_NAME" -v ON_ERROR_STOP=1 \
+  -c "DROP SCHEMA IF EXISTS \"$CREDVANE_DB_SCHEMA\" CASCADE"
+echo "Schema $CREDVANE_DB_SCHEMA dropped. Restart Credvane to recreate it."
+'''
+
+[tasks.docs-check]
+description = "Check that relative links and anchors in the repository's Markdown resolve"
+run = "python3 docs/dev/check-doc-links.py"
+
+[tasks.keycloak-setup]
+description = "Create or complete a Keycloak realm for Credvane and write the client secret to .env.local"
+run = "python3 docs/dev/keycloak/setup.py"

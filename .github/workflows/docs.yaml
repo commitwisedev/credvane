@@ -1,0 +1,27 @@
+name: docs
+
+# Check that every relative link and #anchor in the repository's Markdown resolves, so a moved or renamed page cannot
+# leave broken links behind.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.md'
+      - docs/dev/check-doc-links.py
+      - .github/workflows/docs.yaml
+  pull_request:
+    paths:
+      - '**.md'
+      - docs/dev/check-doc-links.py
+      - .github/workflows/docs.yaml
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check links
+        run: python3 docs/dev/check-doc-links.py

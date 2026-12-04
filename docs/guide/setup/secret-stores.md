@@ -1,0 +1,274 @@
+# Secret stores
+
+Credvane never keeps secret values in its database; it writes them to a **secret store** and keeps only a reference
+(`<store type>:<path>`). It uses secret stores at **two levels** — don't confuse them.
+
+## Two kinds of secret store
+
+| | The organization's store | Credvane's own (platform) store |
+|---|---|---|
+| **Holds** | The organization's **credential values**. | **Credvane's own secrets**: the value-fingerprint key and the credentials the organization hands over for *its* store — plus the credential values, when the organization uses "Credvane's platform store" (under `orgs/<id>/`). |
+| **How many** | One, chosen on the Settings page. | **One per deployment.** |
+| **Chosen by** | An organization admin, in **Admin → Settings → Secret store**. | The **operator**, from environment variables, at startup. No UI, no wizard. |
+| **Tied to an organization** | Yes. | **No** — it is organization-independent. |
+| **Configured in** | The database (the choice and non-secret settings). | The environment only (see [below](#credvanes-own-platform-secret-store)). |
+
+The platform store is the **root**: a per-org store's own secret parts (a Vault token, an AWS secret key) are themselves
+kept in the platform store, not the database. So the platform store must be configured first, and it is the one place a
+bootstrap secret lives. The rest of this page — the table, "How saving works", and the per-backend sections — describes
+the **per-organization** stores; the platform store reuses the same backends and is covered in its
+[own section](#credvanes-own-platform-secret-store).
+
+## Per-organization secret stores
+
+Each value is written to the organization's store, and the database keeps only the reference. An admin chooses the
+store on **Admin → Settings → Secret store**.
+
+| Store | When to use it |
+|---|---|
+| **Credvane's platform store** (default) | Nothing to set up: values go to [Credvane's own platform store](#credvanes-own-platform-secret-store) — whatever backend the operator configured — under `orgs/<id>/`. |
+| **HashiCorp Vault** | You run Vault (including Vault Enterprise and HCP Vault). See [below](#hashicorp-vault-and-openbao). |
+| **OpenBao** | You run OpenBao. See [below](#hashicorp-vault-and-openbao). |
+| **In memory** | Development only (when enabled); values are lost on restart. |
+| **AWS Secrets Manager** | Your values in your AWS account. See [below](#aws-secrets-manager). |
+| **Azure Key Vault** | Your values in your Azure subscription. See [below](#azure-key-vault). |
+| **Google Secret Manager** | Your values in your Google Cloud project. See [below](#google-secret-manager). |
+
+Organizations that set up "my own OpenBao" before the OpenBao backend existed keep that setting; it is offered only to
+them. New setups choose **OpenBao**, which can also sign in with AppRole.
+
+## Credvane's own (platform) secret store
+
+Configured once at startup, from the environment. `CREDVANE_SECRET_STORE_PLATFORM_TYPE` picks the backend; it reuses
+the same backends as the per-organization stores, so every setting means exactly what its per-backend section below
+says — only the input differs. A per-org store reads its settings from the Settings form; the platform store reads them
+from `CREDVANE_SECRET_STORE_<FIELD>` environment variables, where `<FIELD>` is the setting's name upper-snake-cased
+(`secretAccessKey` → `CREDVANE_SECRET_STORE_SECRET_ACCESS_KEY`). The IAM policies, roles and permissions in those
+sections apply to the platform store's identity too.
+
+There is **no built-in default**: a deployment must choose a type. With the type unset, Credvane uses the in-memory
+store only when it is switched on (`CREDVANE_SECRET_STORE_MEMORY_ENABLED=true`, development and tests), and otherwise
+refuses to start. Local development configures the platform store with the same variables a deployment uses (see
+`.env.example`). Ambient / workload identity is the recommended production path for the cloud backends — no secret in
+the environment at all. In the tables below, ✓\* marks a field that is required only when its `AUTH` value applies, and
+every `CREDVANE_SECRET_STORE_*` variable is shown without that prefix.
+
+### `bao` / `vault` — OpenBao / HashiCorp Vault (full settings)
+
+`vault` is `bao` plus `NAMESPACE`. See [HashiCorp Vault and OpenBao](#hashicorp-vault-and-openbao).
+
+| Variable | Req. | Default | Applies |
+|---|---|---|---|
+| `ADDRESS` | ✓ | — | always |
+| `NAMESPACE` | | — | `vault` only (Vault Enterprise / HCP) |
+| `MOUNT` | | `secret` | always |
+| `PREFIX` | | `credvane` | always |
+| `AUTH` | | `token` | `token` or `approle` |
+| `TOKEN` | ✓\* | — | `AUTH=token` (secret) |
+| `ROLE_ID` | ✓\* | — | `AUTH=approle` |
+| `SECRET_ID` | ✓\* | — | `AUTH=approle` (secret) |
+| `APPROLE_MOUNT` | | `approle` | `AUTH=approle` |
+
+### `aws` — AWS Secrets Manager
+
+See [AWS Secrets Manager](#aws-secrets-manager).
+
+| Variable | Req. | Default | Applies |
+|---|---|---|---|
+| `REGION` | ✓ | — | always |
+| `PREFIX` | | `credvane/` | always |
+| `KMS_KEY_ID` | | — | optional customer managed key |
+| `AUTH` | | `default` | `default` (credential chain) or `access-key` |
+| `ACCESS_KEY_ID` | ✓\* | — | `AUTH=access-key` |
+| `SECRET_ACCESS_KEY` | ✓\* | — | `AUTH=access-key` (secret) |
+| `ROLE_ARN` | | — | optional role to assume |
+| `ENDPOINT` | | — | optional VPC endpoint |
+
+### `azure` — Azure Key Vault
+
+See [Azure Key Vault](#azure-key-vault). For `workload-identity`, Azure also reads `AZURE_FEDERATED_TOKEN_FILE`,
+`AZURE_TENANT_ID` and `AZURE_CLIENT_ID` (set by AKS) — standard Azure variables, not `CREDVANE_SECRET_STORE_*`.
+
+| Variable | Req. | Default | Applies |
+|---|---|---|---|
+| `VAULT_URL` | ✓ | — | always |
+| `PREFIX` | | `credvane-` | always |
+| `AUTH` | | `client-secret` | `client-secret`, `workload-identity`, or `managed-identity` |
+| `TENANT_ID` | ✓\* | — | `AUTH=client-secret` |
+| `CLIENT_ID` | ✓\* | — | `AUTH=client-secret` |
+| `CLIENT_SECRET` | ✓\* | — | `AUTH=client-secret` (secret) |
+| `MANAGED_CLIENT_ID` | | — | `AUTH=managed-identity`, user-assigned only |
+| `AUTHORITY_HOST` | | `https://login.microsoftonline.com` | sovereign clouds only |
+| `PURGE` | | `yes` | `yes` or `no` |
+
+### `gcp` — Google Secret Manager
+
+See [Google Secret Manager](#google-secret-manager).
+
+| Variable | Req. | Default | Applies |
+|---|---|---|---|
+| `PROJECT_ID` | ✓ | — | always |
+| `PREFIX` | | `credvane-` | always |
+| `AUTH` | | `service-account-key` | `service-account-key` or `metadata` (workload identity) |
+| `SERVICE_ACCOUNT_KEY` | ✓\* | — | `AUTH=service-account-key` (secret; the JSON contents) |
+| `ENDPOINT` | | `https://secretmanager.googleapis.com` | regional endpoint only |
+
+### `memory` — development and tests only
+
+Requires `CREDVANE_SECRET_STORE_MEMORY_ENABLED=true`; no other variables. Values are lost on restart — never in
+production.
+
+### Startup verification
+
+Unless `CREDVANE_SECRET_STORE_PLATFORM_VERIFY_ON_START=false`, Credvane writes, reads back and deletes a probe value
+at startup and refuses to boot if the store cannot hold it, so a misconfiguration or unreachable store fails fast with a
+clear message. This runs in development too, since dev configures the platform store from the environment like a
+deployment; only the `test` environment skips it (tests use the in-memory store). **Switching backend does not move
+existing secrets** — a new backend starts empty; migration is out of scope for now.
+
+## How saving works
+
+- **Each backend asks for its own settings** (a region, a vault URL, a project...) and secrets (keys, client secrets).
+  Some only apply to one way of signing in, and are only asked for then.
+- **Secrets are kept in Credvane's own (platform) secret store**, not in the database, and are never shown again.
+  Leaving a secret field blank keeps the stored one.
+- **Saving checks the store** by writing, reading back and deleting a test value. If it fails, nothing is saved and the
+  reason is shown.
+- **Signing in as Credvane itself is a deployment choice.** The AWS default credential chain, Azure
+  `workload-identity` and `managed-identity`, and Google `metadata` use the identity Credvane runs as. They are on
+  by default; set `credvane.secret-stores.ambient-credentials` to `false` to turn them off, so a store must use
+  credentials of its own. With them on, Azure and
+  Google send that identity's token only to their own hosts (`*.vault.azure.net` and the sovereign-cloud equivalents,
+  `secretmanager.googleapis.com` and its regional endpoints).
+- **Values are checked before they become part of a request.** Tenant, client and project ids, and the mount, prefix
+  and namespace of a Vault or OpenBao store, may contain only letters, digits and a few separators. Credvane does not
+  follow HTTP redirects on outbound calls.
+- **The store is locked while credentials hold values in it.** Moving values between stores is not supported yet:
+  revoke those credentials first.
+
+## Restricting access to the store
+
+Credvane controls who can read a value through Credvane. Anyone with access to the store itself can read the values
+in it directly, and Credvane cannot see or stop that (see [who can read values](../concepts.md#who-can-read-values)).
+Restrict and watch the store itself:
+
+| What | How |
+|---|---|
+| Give Credvane only its own part of the store | Its token, role or service account should reach only the prefix it writes under, as each backend's section below shows (a Vault policy on `<mount>/<prefix>/*`, an IAM policy on `secret:credvane/*`, and so on). |
+| Keep the people who can read the store few | Grant store access to as few operators as you can, and not to everyone who is a Credvane admin. |
+| Log every read in the store | Vault and OpenBao: an audit device. AWS: CloudTrail, which records `GetSecretValue`. Azure: Key Vault diagnostic logs. Google: Data Access audit logs. Alert on reads by anyone other than Credvane's own identity. |
+| Optionally, a key only Credvane may decrypt with | AWS: a customer managed KMS key whose key policy grants `kms:Decrypt` to Credvane's role only. Store operators without that key cannot read values, although whoever administers the key's policy still can. |
+| Treat the platform store the same, or more strictly | It holds Credvane's own secrets (the fingerprint key and store secrets) and, when the organization uses it, its values. |
+
+Whoever runs Credvane (its configuration, its store credentials, the identity it runs as) can read values through
+Credvane's own access. Keep that group just as small.
+
+## HashiCorp Vault and OpenBao
+
+Both serve the same KV version 2 secrets engine, so they are set up the same way. Values are written under
+`<mount>/<prefix>/credentials/<id>` (data and metadata paths).
+
+| Setting | Meaning |
+|---|---|
+| Address | Where Credvane reaches the server, e.g. `https://vault.example.com:8200`. |
+| Namespace | Vault Enterprise and HCP Vault only (e.g. `admin`); sent as `X-Vault-Namespace`. |
+| KV mount | A KV version 2 secrets engine; default `secret`. |
+| Path prefix | Where under the mount Credvane writes; default `credvane`. |
+| Sign in with | `token`, or `approle` (recommended): Credvane signs in with the role id and secret id and reuses the token until shortly before its lease ends. |
+
+A policy that allows exactly what Credvane needs, for mount `secret` and prefix `credvane`:
+
+```hcl
+path "secret/data/credvane/*" {
+  capabilities = ["create", "read", "update", "delete"]
+}
+path "secret/metadata/credvane/*" {
+  capabilities = ["read", "delete"]
+}
+```
+
+For AppRole:
+
+```
+vault auth enable approle
+vault policy write credvane credvane.hcl
+vault write auth/approle/role/credvane token_policies=credvane token_ttl=1h
+vault read auth/approle/role/credvane/role-id          # the role id
+vault write -f auth/approle/role/credvane/secret-id    # the secret id
+```
+
+(`bao` instead of `vault` for OpenBao.) Deleting a value removes all of its versions.
+
+## AWS Secrets Manager
+
+One secret per value, named `<prefix>credentials/<id>` (prefix `credvane/` by default) and tagged
+`managed-by=credvane`. Deleting a value deletes the secret at once, without a recovery window: a revoked credential's
+value must be gone.
+
+| Setting | Meaning |
+|---|---|
+| Region | e.g. `eu-west-1`. |
+| Name prefix | Secret names start with it; default `credvane/`. |
+| KMS key | Optional: a customer managed key (id, ARN or alias). Without it, the AWS managed key is used. |
+| Credentials | `default`: the AWS credential chain where Credvane runs (an IAM role for EKS service accounts, an instance profile, environment variables). `access-key`: an IAM user's access key id and secret access key. |
+| Role to assume | Optional: a role ARN to assume with those credentials, for example in another account. |
+| Endpoint | Optional: a VPC endpoint. Leave empty for AWS. |
+
+Prefer `default` credentials with a role, over an access key. The role needs (for prefix `credvane/`):
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": [
+      "secretsmanager:CreateSecret", "secretsmanager:PutSecretValue", "secretsmanager:GetSecretValue",
+      "secretsmanager:DeleteSecret", "secretsmanager:TagResource"
+    ],
+    "Resource": "arn:aws:secretsmanager:<region>:<account>:secret:credvane/*"
+  }]
+}
+```
+
+With a customer managed KMS key, also allow `kms:Encrypt`, `kms:Decrypt` and `kms:GenerateDataKey` on that key.
+
+## Azure Key Vault
+
+One secret per value. Key Vault names allow only letters, digits and dashes, so the name is
+`<prefix>credentials-<id>` (prefix `credvane-` by default), tagged `managed-by=credvane`.
+
+| Setting | Meaning |
+|---|---|
+| Vault URL | e.g. `https://my-vault.vault.azure.net`. |
+| Name prefix | Secret names start with it; default `credvane-`. |
+| Sign in with | `client-secret`: an app registration's tenant id, client id and client secret. `workload-identity`: AKS workload identity where Credvane runs (`AZURE_FEDERATED_TOKEN_FILE`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, set by AKS). `managed-identity`: the managed identity of the VM Credvane runs on (optionally a user-assigned identity's client id). |
+| Authority host | Microsoft Entra ID's sign-in host; change only for sovereign clouds. |
+| Purge deleted values | `yes` (default): a deleted value is purged after Key Vault's soft-delete, so it is gone. `no`: it stays soft-deleted for the vault's retention period. |
+
+Permissions, with Azure RBAC on the vault: **Key Vault Secrets Officer** (set, get, delete), plus purge when "Purge
+deleted values" is `yes` (Key Vault Secrets Officer does not purge; grant a custom role with
+`Microsoft.KeyVault/vaults/secrets/purge/action`, or use an access policy with the purge permission). Without purge,
+deleted values stay soft-deleted and Credvane logs it.
+
+Credvane calls the Key Vault REST API (api-version 7.4) directly. It has been tested against a stand-in that follows
+the documented API, not yet against a real vault.
+
+## Google Secret Manager
+
+One secret per value, with automatic replication, labelled `managed-by=credvane`; the value is the latest version.
+Secret ids allow letters, digits, dashes and underscores, so the id is `<prefix>credentials-<id>` (prefix `credvane-`
+by default). Deleting a value deletes the secret and all its versions.
+
+| Setting | Meaning |
+|---|---|
+| Project id | The project the secrets live in. |
+| Secret id prefix | Secret ids start with it; default `credvane-`. |
+| Sign in with | `service-account-key`: a service account's JSON key. `metadata`: the service account where Credvane runs (GKE workload identity, Compute Engine, Cloud Run). |
+| API endpoint | Default `https://secretmanager.googleapis.com`; change only for a regional endpoint. |
+
+Prefer `metadata` (workload identity) over a key. The service account needs **Secret Manager Admin**
+(`roles/secretmanager.admin`) on the project, or a custom role with `secretmanager.secrets.create`,
+`secretmanager.secrets.delete`, `secretmanager.versions.add` and `secretmanager.versions.access`.
+
+Credvane calls the Secret Manager REST API (v1) directly. It has been tested against a stand-in that follows the
+documented API, not yet against a real project.
