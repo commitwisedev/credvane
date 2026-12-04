@@ -57,7 +57,8 @@ Group changes at the identity provider, including leaving an admin group, apply 
 
 | Variable (property) | Default | Meaning |
 |---|---|---|
-| `credvane.sources.allow-private-hosts` | `false` | Allow source, issuer and SMTP addresses on loopback or private networks, and plain `http` and unencrypted SMTP. For development and tests. |
+| `CREDVANE_ALLOWED_PRIVATE_HOSTS` (`credvane.sources.allowed-private-hosts`) | none | Host names or CIDRs, comma separated, that sources, issuers, secret stores, SMTP servers and audit streams may reach on private or local addresses, for example `gitlab.internal.example.com,10.20.0.0/16`. Plain `http`, unencrypted SMTP and unencrypted syslog are allowed to the listed host names. Link-local addresses and cloud metadata services are refused even when listed. See [which addresses Credvane calls](sources/README.md#which-addresses-sources-may-call). |
+| `credvane.sources.allow-private-hosts` | `false` | Development and tests only: every private address, plain `http` and unencrypted SMTP and syslog. Link-local and metadata addresses stay refused. In production, list hosts in `CREDVANE_ALLOWED_PRIVATE_HOSTS` instead. |
 | `credvane.secret-stores.ambient-credentials` | `true` | Let per-organization stores sign in as the identity Credvane runs as (AWS default chain, Azure workload or managed identity, Google metadata). See [secret stores](setup/secret-stores.md#how-saving-works). |
 | `CREDVANE_SECRET_STORE_PLATFORM_VERIFY_ON_START` | `true` | Write, read and delete a probe value in the platform store at startup, and refuse to start if that fails. |
 | `CREDVANE_SECRET_STORE_MEMORY_ENABLED` (`credvane.secret-store.memory.enabled`) | `false` | Allow the in-memory store. Development and tests only: values are lost on restart. |

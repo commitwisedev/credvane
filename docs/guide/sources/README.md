@@ -92,8 +92,20 @@ infrastructure change. The pin is the backstop for a change that skips that revi
 ## Which addresses sources may call
 
 Source addresses (a GitHub Enterprise base URL, an API key probe URL, any setting ending in `Url`) are set by admins,
-so Credvane only calls public `https` addresses. Loopback, private, link-local and unique-local addresses are refused.
-For local development and tests, `credvane.sources.allow-private-hosts: true` lifts this and allows `http`.
+as are issuers, secret stores, SMTP servers and audit streams, so Credvane only calls public `https` addresses:
+
+| Addresses | Allowed |
+|---|---|
+| Public | Yes |
+| Loopback, private (RFC 1918, `fc00::/7`), carrier-grade NAT (`100.64.0.0/10`), benchmarking (`198.18.0.0/15`) | Only for host names or networks in `CREDVANE_ALLOWED_PRIVATE_HOSTS` |
+| Link-local (`169.254.0.0/16`, `fe80::/10`), cloud metadata services (`169.254.169.254`, `100.100.100.200`, `168.63.129.16`, `fd00:ec2::254`), `0.0.0.0/8`, multicast | Never |
+
+IPv4 addresses inside IPv6 (`::ffff:10.0.0.1`, NAT64 `64:ff9b::a9fe:a9fe`) count as the IPv4 address they carry.
+The rule is checked when an address is saved and each time it is used, and again when the client actually resolves the
+name to connect: a name that resolved to a public address when it was checked and to an internal one a moment later
+(DNS rebinding) is refused then. Plain `http` is allowed only to host names on the list. For local development and
+tests, `credvane.sources.allow-private-hosts: true` allows every private address and `http`; link-local and metadata
+addresses stay refused.
 
 ## Adding a source
 

@@ -153,7 +153,7 @@ or `credvane env --oidc github` step as GitHub.
 Fork pull requests never get a token.
 
 - Credvane must be able to reach the instance to fetch its signing keys (`<address>/api/actions`, with
-  `/.well-known/openid-configuration` below it). A private address needs `allow-private-hosts`.
+  `/.well-known/openid-configuration` below it). A private address needs the host in `CREDVANE_ALLOWED_PRIVATE_HOSTS`.
 - The `sub` claim is `repo:owner/name:ref:refs/heads/main`, or `...:pull_request` for pull requests. In a repository whose
   Actions were enabled on Forgejo 16 or later it uses numeric ids instead (`repo:owner-1/name-2:...`), so match on
   `repository`, as the preset does, rather than on `sub`.

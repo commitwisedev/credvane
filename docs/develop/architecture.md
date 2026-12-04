@@ -153,7 +153,10 @@ Settings are sections, each with its own endpoint under `/api/admin/settings/...
   never the secret; a blank field on save keeps the stored one. Audit entries record that a secret changed, not its
   value.
 - Saving checks what it configures: OIDC discovery for an issuer, a write/read/delete probe for a secret store.
-  Addresses supplied by admins go through `OutboundUrlGuard`.
+  Addresses supplied by admins go through `OutboundUrlGuard` (`OutboundAddressPolicy`: never link-local or a metadata
+  service, private addresses only when allowlisted). The guard records each name it lets through in `OutboundHosts`,
+  and `OutboundResolverProvider`, the JVM's name resolver, applies the policy again whenever any client resolves one of
+  those names, so a name that rebinds to an internal address after the check is refused at the connection.
 - The secret store is locked while any credential holds a value in it, because moving values between stores is not
   supported.
 
@@ -178,7 +181,8 @@ dev.credvane             (web/ holds the web app source)
   spec/         CredentialSpec: create, edit, archive, delete
   credential/   Credential, states, submit flow, validator
   source/     CredentialSource interface, adapters (github, apikey and named apikey:<key> instances with
-                ApiKeySources and ApiKeyPresets), VerdictEvaluator, OutboundUrlGuard
+                ApiKeySources and ApiKeyPresets), VerdictEvaluator, OutboundUrlGuard,
+                OutboundAddressPolicy, OutboundHosts, OutboundResolverProvider
   secretstore/  SecretStore interface and backends (openbao, in memory for dev/test), PlatformSecrets
   exchange/     ExchangeToken and the machine API
   audit/        append-only audit log

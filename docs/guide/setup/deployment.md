@@ -207,7 +207,7 @@ changes in these ways:
 |---|---|---|
 | Sign-in from `OAUTH_ISSUER`, `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET` | Still read, in every environment | Nothing |
 | A default client id (`credvane`) and issuer (`http://localhost:8180/realms/credvane`) | No defaults | Set `OAUTH_CLIENT_ID` and `OAUTH_ISSUER` |
-| Secret stores, sources, issuers and SMTP on private addresses or plain `http` | Refused; a platform store on a private address stops the start | Use public `https` addresses, or set `CREDVANE_SOURCES_ALLOW_PRIVATE_HOSTS=true` if they are on your own network |
+| Secret stores, sources, issuers and SMTP on private addresses or plain `http` | Refused; a platform store on a private address stops the start | Use public `https` addresses, or list the hosts on your own network in `CREDVANE_ALLOWED_PRIVATE_HOSTS` |
 | Management endpoints (`/env`, `/beans`, `/prometheus`, ...) without sign-in, the control panel, `/swagger/` | Sign-in required; the control panel and the API document are not served | Scrape metrics with credentials |
 
 Check the log line after the upgrade: it should name no environment, or the ones you set.

@@ -208,7 +208,13 @@ credvane:
     # How often owners with unanswered items are reminded (7 days and 1 day before a review's deadline, once each).
     remind-interval: PT6H
   sources:
-    # Outbound source calls are blocked for loopback/private addresses unless this is true.
+    # Addresses organizations supply (sources, issuers, stores, SMTP, audit streams) may not be private or local, and
+    # never link-local or a cloud metadata service (OutboundAddressPolicy). To reach your own GitLab, Vault or SMTP
+    # relay on a private network, list its host names or CIDRs here (comma separated); plain http and unencrypted SMTP
+    # or syslog are then allowed to those host names too.
+    allowed-private-hosts: ${CREDVANE_ALLOWED_PRIVATE_HOSTS:}
+    # Development and tests only: every private address, and plain http everywhere. Link-local and metadata stay
+    # refused.
     allow-private-hosts: false
   # Credvane's own (platform) secret store — where it keeps the value-fingerprint key, store secrets, and the
   # credential values of organizations that use "Credvane's own store". It is configured entirely from the environment

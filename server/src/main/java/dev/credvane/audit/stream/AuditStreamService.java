@@ -256,8 +256,9 @@ public class AuditStreamService {
         } catch (IllegalArgumentException e) {
             throw CredvaneException.invalid("The transport must be TLS, TCP or UDP.");
         }
-        if (transport != StreamSettings.Transport.TLS && !guard.allowsPrivateHosts()) {
-            throw CredvaneException.invalid("Unencrypted syslog (TCP or UDP) is not allowed on this server. Use TLS.");
+        if (transport != StreamSettings.Transport.TLS && !guard.allowsPlaintextTo(host)) {
+            throw CredvaneException.invalid("Unencrypted syslog (TCP or UDP) is allowed only to a host on the private-host "
+                    + "allowlist. Use TLS.");
         }
         return new StreamSettings(null, null, blankToNull(in.preset()), false, host, in.port(), transport.name(),
                 caPem, actions, minSeverity);

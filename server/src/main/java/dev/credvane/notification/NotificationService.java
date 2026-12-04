@@ -128,8 +128,9 @@ public class NotificationService {
             if (security == null) {
                 throw CredvaneException.invalid("Choose how the connection to the SMTP server is protected.");
             }
-            if (security == SmtpSecurity.NONE && !guard.allowsPrivateHosts()) {
-                throw CredvaneException.invalid("Unencrypted SMTP is not allowed on this server. Use STARTTLS or TLS.");
+            if (security == SmtpSecurity.NONE && !guard.allowsPlaintextTo(host)) {
+                throw CredvaneException.invalid("Unencrypted SMTP is allowed only to a host on the private-host "
+                        + "allowlist. Use STARTTLS or TLS.");
             }
             if (from == null) {
                 throw CredvaneException.invalid("Emails need a from address.");

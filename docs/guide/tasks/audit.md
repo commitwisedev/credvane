@@ -150,8 +150,8 @@ Settings → Audit → **Streams** forwards entries as they are written.
 - **HTTP**: entries are POSTed as JSON lines (`application/x-ndjson`), with a header of your choice (for example
   `Authorization: Splunk <token>` for Splunk's HTTP Event Collector raw endpoint, `/services/collector/raw`), optionally
   gzipped. Any `2xx` answer is success. Vector, Fluent Bit and Logstash HTTP inputs read this too.
-- **Syslog**: RFC 5424 messages over TLS (RFC 5425, usually port 6514), or over plain TCP or UDP where the server allows
-  unencrypted outbound connections. Frames are octet-counted over TCP and TLS. The facility is `auth` (4), the severity
+- **Syslog**: RFC 5424 messages over TLS (RFC 5425, usually port 6514), or over plain TCP or UDP to a host in
+  `CREDVANE_ALLOWED_PRIVATE_HOSTS` (or in development). Frames are octet-counted over TCP and TLS. The facility is `auth` (4), the severity
   the entry's, the APP-NAME `credvane`, the MSGID the action, and the message the entry's JSON.
 - A stream can be limited to some actions, or to a minimum severity.
 - A **CA certificate** can be given for a receiver with a private or self-signed certificate.

@@ -49,9 +49,8 @@ Credvane sends through an SMTP server you choose, per organization: Settings →
 
 - **SMTP server and port**: your organization's relay or a provider's SMTP endpoint (Amazon SES, Postmark, SendGrid,
   Mailgun, Microsoft 365, Google Workspace all offer one).
-- **Security**: STARTTLS (usually port 587) or TLS from the start (usually 465). Unencrypted SMTP is offered only when
-  Credvane allows private hosts (`credvane.sources.allow-private-hosts`), for development or a relay on the same
-  private network.
+- **Security**: STARTTLS (usually port 587) or TLS from the start (usually 465). Unencrypted SMTP is allowed only to a
+  relay whose host name is in `CREDVANE_ALLOWED_PRIVATE_HOSTS`, or in development.
 - **Username and password**, if the server needs them. The password is kept in Credvane's own secret store and is
   never shown again; leave the field empty to keep it.
 - **From address and name**: the sender people see. Set up SPF and DKIM for that address's domain at your mail provider,
@@ -63,8 +62,9 @@ Credvane sends through an SMTP server you choose, per organization: Settings →
 
 Leave the server empty to turn email off. Notices still appear in Credvane.
 
-The SMTP server must be reachable from Credvane and, unless private hosts are allowed, must not be on a private or
-local network address. This is the same rule Credvane applies to every outbound call.
+The SMTP server must be reachable from Credvane and, unless its host is in `CREDVANE_ALLOWED_PRIVATE_HOSTS`, must not
+be on a private or local network address. This is the same rule Credvane applies to every outbound call (see
+[which addresses Credvane calls](../sources/README.md#which-addresses-sources-may-call)).
 
 ## Email channels
 
@@ -109,7 +109,7 @@ once.
 |---|---|---|
 | `credvane.public-url` (`CREDVANE_PUBLIC_URL`) | empty | Credvane's address, used for links in emails |
 | `credvane.notifications.sweep-interval` | `P1D` | How often expiring items are announced and notices resolved |
-| `credvane.sources.allow-private-hosts` | `false` | Also allows SMTP servers on private addresses, and unencrypted SMTP |
+| `credvane.sources.allowed-private-hosts` (`CREDVANE_ALLOWED_PRIVATE_HOSTS`) | none | SMTP relays on private addresses, by host name or CIDR; unencrypted SMTP to the listed host names |
 
 ## Terraform
 
