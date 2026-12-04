@@ -58,8 +58,9 @@ public record Identity(String email, String name) {
 
     /**
      * The groups and roles the identity provider gave this person, from the {@code groups} claim, the {@code roles}
-     * (what Micronaut maps as roles) and Keycloak's {@code realm_access.roles}. Group paths such as
-     * {@code /credvane-admins} count as their last segment too.
+     * (what Micronaut maps as roles) and Keycloak's {@code realm_access.roles}. A top-level group path such as
+     * {@code /credvane-admins} counts as the bare name too; a nested one such as {@code /team-x/credvane-admins} counts
+     * only as its full path, so whoever can create a subgroup somewhere in the tree cannot make admins.
      */
     public static Set<String> groups(Authentication authentication) {
         Set<String> groups = new LinkedHashSet<>();
@@ -86,10 +87,16 @@ public record Identity(String email, String name) {
             return;
         }
         into.add(group);
-        int slash = group.lastIndexOf('/');
-        if (slash >= 0 && slash < group.length() - 1) {
-            into.add(group.substring(slash + 1));
-        }
+        into.add(topLevelName(group));
+    }
+
+    /**
+     * A top-level group path without its leading slash ({@code /credvane-admins} is {@code credvane-admins}); anything
+     * else as it is. Used for the token's groups and for the configured admin groups alike.
+     */
+    public static String topLevelName(String group) {
+        String g = group.trim();
+        return g.length() > 1 && g.charAt(0) == '/' && g.indexOf('/', 1) < 0 ? g.substring(1) : g;
     }
 
     public static boolean isEmail(String value) {

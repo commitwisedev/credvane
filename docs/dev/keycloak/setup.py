@@ -181,7 +181,7 @@ def ensure_groups_mapper(kc, client):
         "name": "groups",
         "protocol": "openid-connect",
         "protocolMapper": "oidc-group-membership-mapper",
-        "config": {"claim.name": "groups", "full.path": "false", "id.token.claim": "true",
+        "config": {"claim.name": "groups", "full.path": "true", "id.token.claim": "true",
                    "access.token.claim": "true", "userinfo.token.claim": "true", "multivalued": "true"},
     })
     step("groups claim: added to the ID token")

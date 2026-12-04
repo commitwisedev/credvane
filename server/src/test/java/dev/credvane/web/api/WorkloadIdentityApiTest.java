@@ -211,7 +211,7 @@ class WorkloadIdentityApiTest extends ApiTestSupport {
         String first = unique("first-");
         setUp(first);
         String second = unique("second-");
-        json(post("/api/admin/workloads", policy(second, Map.of("repository", "acme/*")), ADMIN, null));
+        json(post("/api/admin/workloads", policy(second, Map.of("repository", "acme/*", "ref", "refs/heads/main")), ADMIN, null));
         String oidc = main();
 
         HttpResponse<String> ambiguous = raw(read(oidc));

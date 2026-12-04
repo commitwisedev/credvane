@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** With multi-tenancy off (the default): one organization that everyone who signs in joins, and no front door. */
+/** One organization, which everyone who signs in joins when open sign-up is on (as in tests), and no front door. */
 @MicronautTest(transactional = false)
 @Property(name = "credvane.default-org.name", value = "Acme Platform")
 @Property(name = "credvane.default-org.admins", value = "boss@example.com, Chief@Example.com")

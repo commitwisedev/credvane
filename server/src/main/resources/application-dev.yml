@@ -35,6 +35,14 @@ micronaut:
         access: isAnonymous()
       - pattern: /micronaut-control-panel/js/*.js
         access: isAnonymous()
+datasources:
+  default:
+    # The local Postgres from docs/dev/docker-compose.deps.yaml. Development only.
+    username: ${DATASOURCES_DEFAULT_USERNAME:postgres}
+    password: ${DATASOURCES_DEFAULT_PASSWORD:postgres}
 credvane:
+  default-org:
+    # Local development: anyone the local Keycloak lets in joins.
+    open-signup: true
   sources:
     allow-private-hosts: true

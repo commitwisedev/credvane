@@ -44,7 +44,12 @@ public class MembershipService {
     }
 
     /** Returns the organization user for a person entering, creating one only for a domain match. */
-    public OrganizationUser enter(Organization org, Identity identity) {
+    /**
+     * The member signing in, added on their first sign-in if the organization admits them. {@code vouched} is true for
+     * someone configuration already names (a bootstrap admin, or a member of an admin group): they join whatever the
+     * domain says.
+     */
+    public OrganizationUser enter(Organization org, Identity identity, boolean vouched) {
         Optional<OrganizationUser> existing = users.findByOrganizationIdAndEmail(org.id(), identity.email());
         if (existing.isPresent()) {
             if (!existing.get().isActive()) {
@@ -52,7 +57,7 @@ public class MembershipService {
             }
             return existing.get();
         }
-        if (joinsOnEntry(org, identity.email())) {
+        if (vouched || joinsOnEntry(org, identity.email())) {
             return organizationService.findOrProvisionPerson(org, identity.email(), identity.name());
         }
         throw CredvaneException.forbidden(NO_ACCESS);

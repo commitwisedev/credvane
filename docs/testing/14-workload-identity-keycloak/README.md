@@ -106,8 +106,8 @@ workload ──(Keycloak token as the bearer)──► GET /api/v1/credentials/<
 10. **An issuer nobody trusts.** Change the policy's **Issuer** to `http://localhost:9999/realms/x`.
     **Expect:** `401`, the same message. Set it back.
 11. **A policy needs a specific claim.** Try to save a policy with no claims, and one with only `team=*`.
-    **Expect:** refused both times: "Require at least one specific claim (for example repository=example-org/api): issuers such as
-    GitHub Actions are shared, so the issuer alone would let anyone in."
+    **Expect:** refused both times: "Require at least one claim with no wildcard (for example repository=example-org/api), so the
+    issuer alone cannot let a workload in."
 12. **Two policies match.** Add `payments-env` with the same issuer and audience, claim `env=prod`, same identity and spec.
 
     ```

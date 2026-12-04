@@ -2,6 +2,9 @@ datasources:
   default:
     url: jdbc:tc:postgresql:14:///postgres?currentSchema=credvane
     driver-class-name: org.testcontainers.jdbc.ContainerDatabaseDriver
+    # Testcontainers' own database; these stand in for the production placeholders. Not real.
+    username: test
+    password: test
 micronaut:
   server:
     port: -1
@@ -26,6 +29,9 @@ micronaut:
         path: /oauth/logout
         get-allowed: true
 credvane:
+  default-org:
+    # Tests sign in as many made-up people (X-Test-User); OpenSignupTest checks the closed default.
+    open-signup: true
   jobs:
     enabled: false
   sources:

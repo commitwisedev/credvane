@@ -63,8 +63,9 @@ the client asks for them.
 3. Set:
    - **Name**: `groups`
    - **Token Claim Name**: `groups`
-   - **Full group path**: **Off** (so the claim says `credvane-admins`, not `/credvane-admins`; Credvane accepts
-     both)
+   - **Full group path**: **On** (so the claim says `/credvane-admins`). Credvane matches a top-level path to the bare
+     name, but a nested group such as `/contractors/credvane-admins` counts only as its full path. With the path off,
+     Keycloak sends a nested group as plain `credvane-admins`, and whoever can create a subgroup could make admins.
    - **Add to ID token**: **On**. This is the one Credvane reads.
    - **Add to access token**, **Add to userinfo**: on
 4. **Save**.

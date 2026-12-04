@@ -36,14 +36,19 @@ public class PrincipalResolver {
     public Principal resolve(HttpRequest<?> request, Authentication authentication) {
         Organization org = organizations.resolve(request);
         Identity identity = identities.require(authentication);
-        OrganizationUser user = membership.enter(org, identity);
-        return new Principal(org, user, isAdmin(org, user, authentication)
-                || defaultOrganization.isConfiguredAdmin(org, user.email())
-                || inAny(defaultOrganization.configuredAdminGroups(org), authentication));
+        boolean adminByConfiguration = defaultOrganization.isConfiguredAdmin(org, identity.email())
+                || inAny(defaultOrganization.configuredAdminGroups(org), authentication)
+                || inAny(org.adminGroups(), authentication);
+        OrganizationUser user = membership.enter(org, identity, adminByConfiguration);
+        return new Principal(org, user, isAdmin(org, user, authentication) || adminByConfiguration);
     }
 
     private static boolean inAny(Set<String> groups, Authentication authentication) {
-        return !groups.isEmpty() && Identity.groups(authentication).stream().anyMatch(groups::contains);
+        if (groups.isEmpty()) {
+            return false;
+        }
+        Set<String> held = Identity.groups(authentication);
+        return groups.stream().anyMatch(g -> held.contains(g) || held.contains(Identity.topLevelName(g)));
     }
 
     /**

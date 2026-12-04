@@ -48,7 +48,9 @@ describe('CLI login', () => {
     const nav = captureNavigation();
     const { calls } = api();
     page(`challenge=${challenge}&state=s1&port=53111&client=credvane%20CLI%20on%20laptop`);
-    expect(await screen.findByText('credvane CLI on laptop')).toBeInTheDocument();
+    // The name from the link is shown as the client's own claim, not as who is asking.
+    expect(await screen.findByText('It calls itself: credvane CLI on laptop')).toBeInTheDocument();
+    expect(screen.getByText(/A command-line client wants to read your credentials/)).toBeInTheDocument();
     expect(await screen.findByText(/for 12 hours/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
     expect(await screen.findByText('Signed in')).toBeInTheDocument();
@@ -65,6 +67,7 @@ describe('CLI login', () => {
     page(`challenge=${challenge}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
     expect(await screen.findByText('csc_abc')).toBeInTheDocument();
+    expect(screen.getByText('Never send this code to anyone')).toBeInTheDocument();
   });
 
   it('tells the CLI when the person cancels', async () => {

@@ -11,9 +11,10 @@ spec ──(a person or identity adds a value)──► credential ──(stored
 
 ## The organization
 
-Everything belongs to an **organization**. Credvane runs with one, the default organization, which everyone who
-signs in through the configured identity provider joins (or only people whose email is on its domain, when one is set
-on **Settings → General**). The email must be verified by the identity provider.
+Everything belongs to an **organization**. Credvane runs with one, the default organization. People whose email is
+on its domain (**Settings → General**) join by signing in. Without a domain, only people an admin added, people SCIM
+provisioned, bootstrap admins and admin-group members get in, unless `CREDVANE_OPEN_SIGNUP` lets in anyone the identity
+provider does. The email must be verified by the identity provider.
 
 **Admins** are members of an admin group (identity provider groups or roles), people made admin on **Settings →
 Admins** or **Users**, and the bootstrap admins in the configuration (`CREDVANE_ADMINS`). Admins define specs,

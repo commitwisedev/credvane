@@ -1,7 +1,7 @@
 [tools]
 java = "temurin-25"
 node = "26"
-pnpm = "12"
+pnpm = "12.21.0"
 
 [env]
 # Local secrets and overrides, not committed: copy .env.example to .env.local, or let `mise run keycloak-setup` write

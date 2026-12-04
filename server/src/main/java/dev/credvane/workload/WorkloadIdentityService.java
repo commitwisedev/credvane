@@ -317,10 +317,9 @@ public class WorkloadIdentityService {
                 }
             });
         }
-        if (claims.values().stream().allMatch(v -> v.replace("*", "").isBlank())) {
-            throw CredvaneException.invalid("Require at least one specific claim (for example repository=example-org/api): "
-                    + "issuers such as GitHub Actions are shared, so the issuer alone would let anyone in.");
-        }
+        ClaimGuardrail.problem(issuer, claims).ifPresent(problem -> {
+            throw CredvaneException.invalid(problem);
+        });
         if (in.userId() == null) {
             throw CredvaneException.invalid("Choose the identity the workload acts as.");
         }

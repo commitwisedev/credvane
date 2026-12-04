@@ -37,19 +37,22 @@ public class DefaultOrganization implements ApplicationEventListener<ServerStart
     @Nullable private final String domain;
     private final Set<String> configuredAdminGroups;
     private final Set<String> bootstrapAdmins;
+    private final boolean openSignup;
 
     public DefaultOrganization(OrganizationRepository organizations, OrganizationService organizationService,
                                @Value("${credvane.default-org.code:default}") String code,
                                @Value("${credvane.default-org.name:Credvane}") String name,
                                @Value("${credvane.default-org.domain:}") String domain,
                                @Value("${credvane.default-org.admin-groups:}") List<String> adminGroups,
-                               @Value("${credvane.default-org.admins:}") List<String> admins) {
+                               @Value("${credvane.default-org.admins:}") List<String> admins,
+                               @Value("${credvane.default-org.open-signup:false}") boolean openSignup) {
         this.organizations = organizations;
         this.organizationService = organizationService;
         this.code = code.trim().toLowerCase(Locale.ROOT);
         this.name = name.trim();
         this.domain = domain == null || domain.isBlank() ? null : domain.trim().toLowerCase(Locale.ROOT);
         this.configuredAdminGroups = Set.copyOf(Organization.parseGroups(String.join(",", adminGroups)));
+        this.openSignup = openSignup;
         this.bootstrapAdmins = admins.stream().filter(Objects::nonNull).map(String::trim).filter(s -> !s.isEmpty())
                 .map(Identity::normalize).collect(Collectors.toCollection(TreeSet::new));
     }
@@ -68,10 +71,19 @@ public class DefaultOrganization implements ApplicationEventListener<ServerStart
         return org.code().equals(code);
     }
 
-    /** Whether someone with this email joins on signing in. Existing members are decided by their status instead. */
+    /**
+     * Whether someone with this email joins on signing in. Existing members are decided by their status instead. With a
+     * domain, people on it join. Without one, nobody joins by signing in unless open sign-up is configured: an identity
+     * provider that lets anyone sign in (Google, Entra ID's common endpoint) must not make anyone a member.
+     */
     public boolean admits(Organization org, String email) {
-        return isDefault(org) && (org.domain() == null || org.domain().isBlank()
-                || MembershipService.domainMatches(org, email));
+        if (!isDefault(org)) {
+            return false;
+        }
+        if (org.domain() == null || org.domain().isBlank()) {
+            return openSignup;
+        }
+        return MembershipService.domainMatches(org, email);
     }
 
     /** Whether this email is a bootstrap admin from configuration. */

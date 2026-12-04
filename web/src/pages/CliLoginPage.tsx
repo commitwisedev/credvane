@@ -81,6 +81,10 @@ export function CliLoginPage() {
         <Stack>
           <Text>Paste this code into the terminal where you ran <code>credvane login</code>:</Text>
           <SecretValue value={code} />
+          <Alert color="red" title="Never send this code to anyone">
+            Paste it only into your own terminal. Whoever has it can read your credentials. Nobody from IT or security
+            will ever ask you for it.
+          </Alert>
           <Text size="sm" c="dimmed">
             It works once, within five minutes, and only for the CLI that showed you this link.
           </Text>
@@ -93,9 +97,13 @@ export function CliLoginPage() {
         <Card withBorder padding="lg">
           <Stack>
             <Text>
-              <strong>{client}</strong> wants to read your credentials in <strong>{ctx.orgName}</strong> as{' '}
+              A command-line client wants to read your credentials in <strong>{ctx.orgName}</strong> as{' '}
               <strong>{ctx.userName}</strong>
               {hours ? `, for ${hours} ${hours === 1 ? 'hour' : 'hours'}` : ''}.
+            </Text>
+            {/* The name comes from the link, so anyone can choose it: show it as a claim, never as who is asking. */}
+            <Text size="sm" c="dimmed">
+              It calls itself: {client}
             </Text>
             <Text size="sm" c="dimmed">
               It reads only credentials you hold yourself. You can end it from the Exchange tokens page or with{' '}

@@ -84,7 +84,7 @@ No cloud is needed: a spec backed by the WireMock stand-in is enough, and the tr
       claims: {repository: '*'}, specIds: ['<the Local API spec id>'], enabled: true}})}).then(r => r.status)
     ```
 
-    **Expect:** `400` ("Require at least one specific claim ..."), and `broken` is **not** in the Identities list: no half-created
+    **Expect:** `400` ("This issuer is shared by everyone who uses it, so the policy must pin your account ..."), and `broken` is **not** in the Identities list: no half-created
     identity is left behind.
 17. **The guided flow checks before it asks.** **New identity** with a GitHub trust but no repository (or a custom issuer with only
     `team=*`).

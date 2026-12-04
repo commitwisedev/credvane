@@ -97,7 +97,7 @@ members of the admin groups are admins.
 | `CREDVANE_ADMINS` | Comma-separated emails that are always admins (bootstrap). No default. |
 | `CREDVANE_ADMIN_GROUPS` | Comma-separated identity-provider groups/roles whose members are admins (default `credvane-admins`). |
 | `CREDVANE_ORG_NAME` | First start only: the default organization's display name (default `Credvane`). |
-| `CREDVANE_ORG_DOMAIN` | If set, only people whose email is on this domain may sign in. |
+| `CREDVANE_ORG_DOMAIN` | People whose email is on this domain join by signing in. Without it (and without `CREDVANE_OPEN_SIGNUP=true`), only people an admin adds, SCIM provisions, bootstrap admins and admin-group members get in. |
 
 ### Optional
 

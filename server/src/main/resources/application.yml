@@ -112,17 +112,15 @@ micronaut:
       redoc:
         paths: classpath:META-INF/swagger/views/redoc
         mapping: /redoc/**
-  control-panel:
-    enabled: true
-    security:
-      access: isAnonymous()
 
 datasources:
   default:
     # Credvane's tables live in their own schema, so the database can be shared and reset cleanly (mise run db-reset).
     url: jdbc:postgresql://localhost:5432/postgres?currentSchema=credvane
-    username: postgres
-    password: 'postgres'
+    # No defaults: a deployment sets DATASOURCES_DEFAULT_USERNAME and DATASOURCES_DEFAULT_PASSWORD, and Credvane does
+    # not start without them. Local development and tests set their own (application-dev.yml, application-test.yml).
+    username: ${DATASOURCES_DEFAULT_USERNAME}
+    password: ${DATASOURCES_DEFAULT_PASSWORD}
     driver-class-name: org.postgresql.Driver
     db-type: postgres
     schema-generate: none
@@ -142,8 +140,11 @@ credvane:
   default-org:
     code: default
     name: ${CREDVANE_ORG_NAME:Credvane}
-    # Only people whose email is on this domain may sign in. Empty means anyone the identity provider lets in.
+    # Only people whose email is on this domain join by signing in. Without a domain, nobody joins that way unless
+    # open-signup is true: then anyone the identity provider lets in does. Admins can always add people (Users), SCIM
+    # can provision them, and bootstrap admins and admin-group members always get in.
     domain: ${CREDVANE_ORG_DOMAIN:}
+    open-signup: ${CREDVANE_OPEN_SIGNUP:false}
     # Identity provider groups or roles (comma separated) that make someone an admin. Read from the token's groups,
     # roles and realm_access.roles claims.
     admin-groups: ${CREDVANE_ADMIN_GROUPS:credvane-admins}
