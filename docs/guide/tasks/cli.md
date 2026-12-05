@@ -29,7 +29,7 @@ tar -xzf credvane_v0.1.0_linux_amd64.tar.gz
 install credvane_v0.1.0_linux_amd64/credvane ~/.local/bin/
 ```
 
-Or build it with Go 1.24 or later:
+Or build it with Go 1.26 or later:
 
 ```bash
 go install credvane.dev/cli/cmd/credvane@latest
