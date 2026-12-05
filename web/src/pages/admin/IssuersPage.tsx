@@ -12,7 +12,7 @@ import { QueryState } from '../../components/QueryState';
 import { FAMILY_LABELS } from '../../lib/trust';
 
 /**
- * Admin → Identities → Issuers: the OIDC issuers an organization has configured for workload trust. Two are built in
+ * People and workloads → Issuers: the OIDC issuers an organization has configured for workload trust. Two are built in
  * (GitHub Actions, GitLab on gitlab.com); the rest are self-hosted instances an admin adds once, so a trust policy
  * picks one by name instead of retyping its address.
  */

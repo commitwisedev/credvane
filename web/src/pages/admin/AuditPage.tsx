@@ -38,7 +38,7 @@ function daysAgo(n: number): string {
   return new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
-/** Admin → Audit: the log, newest first, with filters, and exports of what the filters select. */
+/** Audit and discovery → Audit log: the log, newest first, with filters, and exports of what the filters select. */
 export function AuditPage() {
   const [filters, setFilters] = useState<AuditFilters>({ from: null, to: null, actions: [], minSeverity: null });
   const audit = useAudit(filters);

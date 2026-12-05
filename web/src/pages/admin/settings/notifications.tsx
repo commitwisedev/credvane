@@ -56,7 +56,7 @@ const none = (
   </Text>
 );
 
-/** Settings → Notifications: the email server, the email channels for admins, and recent emails. */
+/** Site settings → Notifications: the email server, the email channels for admins, and recent emails. */
 export function NotificationsSettingsPage() {
   const settings = useNotificationSettings();
   const [editing, setEditing] = useState(false);

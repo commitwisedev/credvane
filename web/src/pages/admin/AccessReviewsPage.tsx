@@ -41,7 +41,7 @@ export function scopeLabel(review: Pick<AccessReview, 'scope' | 'source'>): stri
   return review.scope === 'ALL' ? 'All credentials' : `${review.source} credentials`;
 }
 
-/** Admin → Access reviews: every review, newest first, and starting a new one. */
+/** Audit and discovery → Access reviews: every review, newest first, and starting a new one. */
 export function AccessReviewsPage() {
   const reviews = useAccessReviews();
   const { link } = useOrg();

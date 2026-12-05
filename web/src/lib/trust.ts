@@ -1,6 +1,6 @@
 /**
  * How a workload proves who it is, as a form a person can fill in. The governing choice is the **issuer** — who mints
- * and signs the workload's OIDC token — which the person picks from the configured issuers (Admin → Identities →
+ * and signs the workload's OIDC token — which the person picks from the configured issuers (People and workloads → Identities →
  * Issuers). The issuer's `family` decides which claim fields to show; those become the required claims, and together
  * with the issuer's URL and an audience they are a trust policy. Pure functions, so claims and snippets are tested
  * without a browser.
