@@ -46,13 +46,13 @@ As the Keycloak user `alice@example.com` (a Credvane person, not the Gitea user)
 1. **The spec has no scopes.** Open the spec form (**Admin → Specs**, Gitea).
    **Expect:** no scope picker and no "Accept credentials the provider cannot verify" switch: Gitea cannot report either,
    and the spec always accepts attested credentials.
-2. **A good token.** Add `alice_full` for **Gitea token**.
-   **Expect:** **Active**, **attested** (not verified), no scopes shown, no expiry, account `user 1` (Gitea's numeric id for
-   alice). Check it yourself:
+2. **A good token.** Add `alice_full` for **Gitea token**. **Expect:** **Active**, **attested** (not verified), no
+   scopes shown, no expiry, account `user 1` (Gitea's numeric id for alice). Check it yourself:
 
    ```
    curl -s -H "Authorization: token $ALICE_FULL" http://localhost:3000/api/v1/user | jq '{id, login}'
    ```
+
 3. **Reveal and audit.** Reveal the credential; **Admin → Audit** records it.
 4. **A token without `read:user`.** Add `alice_repo_only` for **Gitea other**.
    **Expect:** **Active**, attested, **no account** shown. Check:
@@ -61,8 +61,8 @@ As the Keycloak user `alice@example.com` (a Credvane person, not the Gitea user)
    curl -s -H "Authorization: token $ALICE_REPO_ONLY" http://localhost:3000/api/v1/user
    ```
 
-   **Expect:** `403` "token does not have at least one of required scope(s): [read:user]": Gitea says the token is valid but
-   it may not read the user.
+   **Expect:** `403` "token does not have at least one of required scope(s): [read:user]": Gitea says the token is valid
+   but it may not read the user.
 5. **The smallest identifiable token.** Replace it with `alice_read_user`.
    **Expect:** **Active**, account `user 1`; the previous value is **Revoked**, "replaced by a newer value" (and no
    mention of revoking at Gitea).
@@ -95,19 +95,17 @@ As the Keycloak user `alice@example.com` (a Credvane person, not the Gitea user)
 11. **Offboarding lists it.** As admin offboard alice's Credvane user with a Gitea credential still active.
     **Expect:** the report lists the Gitea credential under **Revoke these at the provider** (with `user 1` when known).
     Delete the token in Gitea, as the report says.
-12. **Base URL forms.** Set the provider's Base URL to `http://localhost:3000/api/v1`, then `http://localhost:3000/`, and add a
-    token each time.
-    **Expect:** all three work (`/api/v1` is added when missing).
-13. **Wrong or unreachable address.** Set `http://localhost:3999` and add `alice_full`.
-    **Expect:** stays **Pending**, "not checked yet: Gitea could not be reached", retried every 15 minutes. Set it back; it
-    resolves on a retry.
+12. **Base URL forms.** Set the provider's Base URL to `http://localhost:3000/api/v1`, then `http://localhost:3000/`,
+    and add a token each time. **Expect:** all three work (`/api/v1` is added when missing).
+13. **Wrong or unreachable address.** Set `http://localhost:3999` and add `alice_full`. **Expect:** stays **Pending**,
+    "not checked yet: Gitea could not be reached", retried every 15 minutes. Set it back; it resolves on a retry.
 14. **Gitea refuses Credvane.** Put something in front of Gitea that answers 403 (or point the Base URL at a service that
     does) and add a token.
     **Expect:** stays **Pending**, "not checked yet: Gitea answered 403": a 403 that is not about scopes says nothing
     about the token, so Credvane does not judge it.
-15. **The instructions link.** On the spec's guide, follow the link.
-    **Expect:** your Gitea's *Settings → Applications* page (`/user/settings/applications`). Gitea cannot prefill scopes, so
-    the instructions you wrote are what tells the engineer which to tick.
+15. **The instructions link.** On the spec's guide, follow the link. **Expect:** your Gitea's *Settings → Applications*
+    page (`/user/settings/applications`). Gitea cannot prefill scopes, so the instructions you wrote are what tells the
+    engineer which to tick.
 
 ## Cleanup
 
@@ -115,5 +113,6 @@ As the Keycloak user `alice@example.com` (a Credvane person, not the Gitea user)
 cd docs/testing/17-provider-gitea/terraform && terraform destroy
 ```
 
-Revoke the credentials in Credvane and delete the spec. `docker compose -f docs/testing/17-provider-gitea/docker-compose.yaml stop`
-stops Gitea (its data stays in the `credvane-test-gitea_data` volume; `down -v` removes it).
+Revoke the credentials in Credvane and delete the spec. `docker compose -f
+docs/testing/17-provider-gitea/docker-compose.yaml stop` stops Gitea (its data stays in the `credvane-test-gitea_data`
+volume; `down -v` removes it).

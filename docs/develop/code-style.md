@@ -74,7 +74,8 @@ Beyond the tools:
 - Plain, short sentences; tables for settings and states; say what is not built or not verified.
 - A change people can see or configure updates its page in `docs/guide/`; a new setting goes in
   `docs/guide/configuration.md`.
-- `mise run docs-check` checks every relative link and anchor.
+- Lines up to 120 characters, except tables and code; bare URLs go in `<...>`. `mise run docs-check` checks this
+  (markdownlint, `.markdownlint-cli2.jsonc`) and every relative link and anchor.
 
 ## Commits
 

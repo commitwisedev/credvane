@@ -15,8 +15,8 @@ curl -H "Authorization: Bearer $OIDC_TOKEN" https://credvane.example.com/api/v1/
 The [`credvane` CLI](cli.md#in-ci-and-pods-with-the-workloads-own-token) does this in one command per platform,
 and masks the values in the build log; each platform below shows it beside the raw call.
 
-Because the token is checked on every call, **disabling a policy, or deactivating its identity, takes effect on the next read**,
-and a workload's access never outlives its token.
+Because the token is checked on every call, **disabling a policy, or deactivating its identity, takes effect on the next
+read**, and a workload's access never outlives its token.
 
 ## 1. Create an identity and say who may act as it
 
@@ -36,8 +36,9 @@ It creates the identity and its first trust policy together: if the policy is no
 
 ## 2. Trust policies
 
-A trust policy is one way to authenticate as an identity. More are added later on the identity's **Access** tab (**Add trust
-policy**); one identity can have many, for example one per repository or branch, each reading only what it needs:
+A trust policy is one way to authenticate as an identity. More are added later on the identity's **Trust policies** tab
+(**Add trust policy**); one identity can have many, for example one per repository or branch, each reading only what it
+needs:
 
 | Field | Meaning |
 |---|---|
@@ -91,8 +92,8 @@ is the credential's value:
 ```
 
 The same two routes also accept an **exchange token** (`cst_...`), which a person creates for an application that has no
-platform identity (see [Agents](#agents)). A token is only treated as the kind its shape says: a `cst_` value is never tried as
-a JWT, and a JWT is never looked up as an exchange token.
+platform identity (see [Agents](#agents)). A token is only treated as the kind its shape says: a `cst_` value is never
+tried as a JWT, and a JWT is never looked up as an exchange token.
 
 In the examples, `AUDIENCE` is the policy's audience, for example
 `https://credvane.example.com/w/0f3b6c1e-...` (the identity's id is on its page).
@@ -185,10 +186,11 @@ deploy:
 ## Kubernetes
 
 Policy: issuer = the cluster's service account issuer (`kubectl get --raw /.well-known/openid-configuration`), claims
-for example `sub=system:serviceaccount:payments:api`. Mount a projected service account token with the policy's
-audience and send it as the bearer, as above. Mounted at `/var/run/secrets/credvane/token` (as the identity page's
-snippet does), the CLI finds it with `--oidc auto`: `credvane run --oidc auto deploy-key -- ./serve`. Credvane must be able to reach the issuer's discovery document and keys; for
-a private cluster, publish them (many managed clusters do) or allow Credvane to reach the cluster.
+for example `sub=system:serviceaccount:payments:api`. Mount a projected service account token with the policy's audience
+and send it as the bearer, as above. Mounted at `/var/run/secrets/credvane/token` (as the identity page's snippet does),
+the CLI finds it with `--oidc auto`: `credvane run --oidc auto deploy-key -- ./serve`. Credvane must be able to reach
+the issuer's discovery document and keys; for a private cluster, publish them (many managed clusters do) or allow
+Credvane to reach the cluster.
 
 ## Buildkite
 
@@ -210,30 +212,31 @@ AI agents and other automation use the same routes:
 
 - **An agent running where it has a workload identity** (a CI job, a pod, a cloud function with Google or Azure
   workload identity): add a trust policy for that identity. Nothing is stored with the agent.
-- **An agent without a platform identity** (a laptop, a hosted agent platform): give it an identity of its own,
-  only the specs it needs, and a short-lived exchange token (the identity's **Access** tab, or **Exchange tokens** while
-  acting as it). It then has its
-  own audit trail, and revoking its token cuts it off.
+- **An agent without a platform identity** (a laptop, a hosted agent platform): give it an identity of its own, only the
+  specs it needs, and a short-lived exchange token (the identity's **Exchange tokens** tab, or **Exchange tokens** while
+  acting as it). It then has its own audit trail, and revoking its token cuts it off.
 
 ## Identities
 
 An identity is where credentials live and who may read them is decided:
 
 - **Credentials**: the values it holds, added and revoked by admins (any admin can manage any identity's credentials).
-- **Access**: its trust policies (workloads) and exchange tokens (applications).
+- **Trust policies**: the workloads that may act as it.
+- **Exchange tokens**: the applications that may act as it.
 - **Used by**: what reads each credential, with reads in the last 30 days.
 
-The identity page says when something looks wrong: a trust policy names a spec the identity holds nothing for (a workload gets
-a `404`), a credential nobody can read (no enabled policy and no active token covers it), or an enabled policy on an identity
-that is deactivated (every read is refused). An identity can be renamed and deactivated, never deleted, so the audit trail
-always has it. People are on **Users**; identities do not appear there.
+The identity page says when something looks wrong: a trust policy names a spec the identity holds nothing for (a
+workload gets a `404`), a credential nobody can read (no enabled policy and no active token covers it), or an enabled
+policy on an identity that is deactivated (every read is refused). An identity can be renamed and deactivated, never
+deleted, so the audit trail always has it. People are on **Users**; identities do not appear there.
 
 ## What is checked, on every call
 
-The token's signature against the issuer's published keys (found through its discovery document, cached ten minutes
-and refreshed when an unknown key appears, at most once every 30 seconds per issuer; RSA and EC signatures only), the issuer,
-the audience, expiry and not-before (a minute of leeway), every required claim, the policy's maximum token age if it has one,
-and that the identity is still active. Each read is audited as `CREDENTIAL_READ` against the policy (application
-`workload: <name>`), and shows in the dependency map as a workload with its reads. Refusals answer `401` (the token cannot
-be trusted, or its policy is disabled), `403` (no policy matches, the token is older than the policy allows, the identity is
-deactivated, or the policy does not cover that spec, including a key that names no spec), `404` (no active credential) or `409` (several policies match).
+The token's signature against the issuer's published keys (found through its discovery document, cached ten minutes and
+refreshed when an unknown key appears, at most once every 30 seconds per issuer; RSA and EC signatures only), the
+issuer, the audience, expiry and not-before (a minute of leeway), every required claim, the policy's maximum token age
+if it has one, and that the identity is still active. Each read is audited as `CREDENTIAL_READ` against the policy
+(application `workload: <name>`), and shows in the dependency map as a workload with its reads. Refusals answer `401`
+(the token cannot be trusted, or its policy is disabled), `403` (no policy matches, the token is older than the policy
+allows, the identity is deactivated, or the policy does not cover that spec, including a key that names no spec), `404`
+(no active credential) or `409` (several policies match).

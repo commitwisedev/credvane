@@ -1,7 +1,7 @@
 # 16. Security and performance regressions
 
-Checks, by hand, the fixes from the security and performance reviews, so they are seen to hold in a running Credvane and not only in unit
-tests. Each step names the finding it covers. Run the automated tests first:
+Checks, by hand, the fixes from the security and performance reviews, so they are seen to hold in a running Credvane and
+not only in unit tests. Each step names the finding it covers. Run the automated tests first:
 
 ```
 cd server && mise exec -- ./gradlew test --tests '*StoreSecurityTest' --tests '*OidcTokenVerifierTest' --tests '*ScimApiTest' \
@@ -42,8 +42,8 @@ CREDVANE_SECRET_STORES_AMBIENT_CREDENTIALS=false ./docs/testing/00-environment/r
    stays on). Try **Azure Key Vault**, **managed-identity**, vault URL `https://example.com`; then **Google Secret
    Manager**, **metadata**, API endpoint `https://example.com`.
    **Expect:** Azure refused: "with managed-identity the vault URL must be an Azure Key Vault address (for example
-   https://my-vault.vault.azure.net)"; Google refused: "with metadata sign-in the API endpoint must be a Google Secret
-   Manager address (https://secretmanager.googleapis.com or a regional endpoint)". No request is sent to example.com
+   <https://my-vault.vault.azure.net>)"; Google refused: "with metadata sign-in the API endpoint must be a Google Secret
+   Manager address (<https://secretmanager.googleapis.com> or a regional endpoint)". No request is sent to example.com
    (check with `sudo tcpdump -ni any host $(dig +short example.com | head -1)` if you want proof).
 5. **The authority host.** Still with `CREDVANE_PROVIDERS_ALLOW_PRIVATE_HOSTS=false`, and a real vault from
    [05](../05-secret-store-azure/README.md) (its name must resolve), choose **workload-identity** and set **Authority
@@ -86,8 +86,8 @@ CREDVANE_SECRET_STORES_AMBIENT_CREDENTIALS=false ./docs/testing/00-environment/r
 10. **Lookups stay fast.** `./docs/testing/16-security-regressions/scim-load.sh 300`
     **Expect:** each single-person request (by email, by id, create) takes about the same for the first and the last
     person, tens of milliseconds, however many people exist.
-11. **One system account, even with parallel first calls.** Stop Credvane, `mise --yes run db-reset`, start it, generate a
-    new SCIM token, then fire ten requests at once:
+11. **One system account, even with parallel first calls.** Stop Credvane, `mise --yes run db-reset`, start it, generate
+    a new SCIM token, then fire ten requests at once:
 
     ```
     seq 10 | xargs -P10 -I{} curl -s -o /dev/null -w '%{http_code} ' -H "Authorization: Bearer $SCIM_TOKEN" $CREDVANE/scim/v2/Users
@@ -143,8 +143,8 @@ CREDVANE_SECRET_STORES_AMBIENT_CREDENTIALS=false ./docs/testing/00-environment/r
     docker exec credvane-postgres psql -U postgres -d postgres -c "set search_path = credvane" -c "\d audit_log"
     ```
 
-    **Expect:** `audit_credential_read_idx` btree (organization_id, exchange_token_id, created_at DESC) INCLUDE (target_id) WHERE
-    action = 'CREDENTIAL_READ'.
+    **Expect:** `audit_credential_read_idx` btree (organization_id, exchange_token_id, created_at DESC) INCLUDE
+    (target_id) WHERE action = 'CREDENTIAL_READ'.
 
     ```
     docker exec credvane-postgres psql -U postgres -d postgres -c "set search_path = credvane; set enable_seqscan = off;
@@ -163,10 +163,9 @@ CREDVANE_SECRET_STORES_AMBIENT_CREDENTIALS=false ./docs/testing/00-environment/r
 
 19. **Changing a secret takes effect.** With the AWS, Azure or Google store from [04](../04-secret-store-aws/README.md),
     [05](../05-secret-store-azure/README.md) or [06](../06-secret-store-gcp/README.md) saved, change the secret (a wrong
-    key, then the right one).
-    **Expect:** the wrong one is refused at once, and the right one works again: a cached client or token for one secret is
-    never used for another. (Two secrets that collide under `hashCode()` cannot be made by hand; `StoreSecurityTest`
-    checks that the keys no longer depend on it.)
+    key, then the right one). **Expect:** the wrong one is refused at once, and the right one works again: a cached
+    client or token for one secret is never used for another. (Two secrets that collide under `hashCode()` cannot be
+    made by hand; `StoreSecurityTest` checks that the keys no longer depend on it.)
 
 ## Cleanup
 

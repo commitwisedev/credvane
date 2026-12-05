@@ -68,13 +68,13 @@ Set up the realm with one command:
 CREDVANE_SETUP_ADMIN_EMAIL=you@example.com mise run keycloak-setup
 ```
 
-It asks which realm to set up, listing the existing ones and suggesting `credvane` (set `CREDVANE_REALM` to skip
-the question; without a terminal it is required). Then it creates or completes that realm, the `credvane` client,
-the groups claim and the `credvane-admins` group, creates you as a user in that group (printing a generated
-password), and writes the issuer, client id, client secret and a cookie signing secret to `.env.local`. It only adds
-what is missing, so it is safe to run again and against an existing realm. Settings such as `KEYCLOAK_URL`, `CREDVANE_REALM` and `CREDVANE_URL` are listed in
-`.env.example` and at the top of `docs/dev/keycloak/setup.py`. Set `KEYCLOAK_URL` and `CREDVANE_URL` to the addresses your
-browser uses: Keycloak puts that address in the token's issuer, and Credvane's sign-in callback must match it.
+It asks which realm to set up, listing the existing ones and suggesting `credvane` (set `CREDVANE_REALM` to skip the
+question; without a terminal it is required). Then it creates or completes that realm, the `credvane` client, the groups
+claim and the `credvane-admins` group, creates you as a user in that group (printing a generated password), and writes
+the issuer, client id and client secret to `.env.local`. It only adds what is missing, so it is safe to run again and
+against an existing realm. Settings such as `KEYCLOAK_URL`, `CREDVANE_REALM` and `CREDVANE_URL` are listed in
+`.env.example` and at the top of `docs/dev/keycloak/setup.py`. Set `KEYCLOAK_URL` and `CREDVANE_URL` to the addresses
+your browser uses: Keycloak puts that address in the token's issuer, and Credvane's sign-in callback must match it.
 
 To do it by hand, or for a Keycloak that is not yours, follow [Keycloak](../guide/setup/keycloak.md).
 
@@ -126,8 +126,8 @@ mise exec -- pnpm dev
 ```
 
 Vite serves `http://localhost:5173` and forwards API calls and sign-in redirects to the backend on port 9091
-(`CREDVANE_BACKEND` points it elsewhere; `CREDVANE_DEV_HOSTS` lists other host names it answers to, comma separated). Sign in through `http://localhost:9091` first if the redirect URI in
-Keycloak only lists that address.
+(`CREDVANE_BACKEND` points it elsewhere; `CREDVANE_DEV_HOSTS` lists other host names it answers to, comma separated).
+Sign in through `http://localhost:9091` first if the redirect URI in Keycloak only lists that address.
 
 `pnpm build`, `pnpm typecheck` and `pnpm test` work on their own too.
 

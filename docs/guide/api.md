@@ -73,8 +73,8 @@ Changes made with a key are audited under its name. Requests are limited per key
 | Audit log | `GET /api/v1/admin/audit` (scope `audit:read`); see [the audit log](tasks/audit.md#pulling-with-an-api-key) |
 
 `PUT` creates or replaces the resource named in the path, and `DELETE` of something already gone succeeds, so the API
-can be applied repeatedly; deleting something still in use (a spec with credentials) answers `409`. Secret fields are write-only: they are never returned. Credential values cannot be read or
-written through it.
+can be applied repeatedly; deleting something still in use (a spec with credentials) answers `409`. Secret fields are
+write-only: they are never returned. Credential values cannot be read or written through it.
 
 The [Terraform provider](https://github.com/commitwisedev/terraform-provider-credvane) is built on this API.
 

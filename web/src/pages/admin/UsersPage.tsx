@@ -367,8 +367,8 @@ function ReportView({ report }: { report: OffboardingReport }) {
         <Alert color="blue" title="Applications that need a new owner">
           <Text size="sm" mb={4}>
             These read {report.userName}&apos;s credentials and have stopped. Give each spec to an identity (Identities
-            → New identity, then add a value on its Credentials tab and an exchange token or trust policy on its Access
-            tab), or to another person.
+            → New identity, then add a value on its Credentials tab and an exchange token or trust policy on its
+            Exchange tokens or Trust policies tab), or to another person.
           </Text>
           <List size="sm" spacing={2}>
             {report.affected.map((a) => (

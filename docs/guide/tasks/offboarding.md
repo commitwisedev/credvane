@@ -37,9 +37,10 @@ The report opens straight away, and later from **Report** on the person's row. I
 
 - **Revoke these at the source**: credentials Credvane could not revoke at the source. Revoke them there by hand
   (the account is listed). Until then they still work outside Credvane.
-- **Applications that need a new owner**: each application and the spec key it read. They have stopped getting
-  values. To restore one, give the spec to an identity: **Identities → New identity**, then add a value on its
-  **Credentials** tab and create an exchange token (or a trust policy for a workload) on its **Access** tab.
+- **Applications that need a new owner**: each application and the spec key it read. They have stopped getting values.
+  To restore one, give the spec to an identity: **Identities → New identity**, then add a value on its **Credentials**
+  tab and create an exchange token on its **Exchange tokens** tab (or a trust policy for a workload on **Trust
+  policies**).
 - Every credential with what happened at its source, and every token.
 
 ## Identities

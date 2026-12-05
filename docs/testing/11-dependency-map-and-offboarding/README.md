@@ -58,12 +58,12 @@ Prepare alice's footprint:
     know to revoke it by hand.
 11. **Reports are kept.** On alice's row choose **Report**.
     **Expect:** the same report as in step 6, later too.
-12. **Restore an application.** Follow the report: **Identities → New identity** `billing-shared` (choose "Nothing yet" for who
-    may act as it). On its page, **Credentials** tab: add `good-shared-1` for Local API; **Access** tab: create an exchange token
-    `billing-job` for it.
-    **Expect:** reading with that token returns `good-shared-1`.
-13. **Identities are not offboarded.** `billing-shared` is not on the Users page (that is for people); on its own page there is
-    **Deactivate**, not Offboard, and no delete. Deactivate it; **Expect:** its token stops working (`401`), its credential stays.
+12. **Restore an application.** Follow the report: **Identities → New identity** `billing-shared` (choose "Nothing yet"
+    for who may act as it). On its page, **Credentials** tab: add `good-shared-1` for Local API; **Exchange tokens**
+    tab: create an exchange token `billing-job` for it. **Expect:** reading with that token returns `good-shared-1`.
+13. **Identities are not offboarded.** `billing-shared` is not on the Users page (that is for people); on its own page
+    there is **Deactivate**, not Offboard, and no delete. Deactivate it; **Expect:** its token stops working (`401`),
+    its credential stays.
 14. **Reactivation.** Reactivate alice on the Users page.
     **Expect:** she can sign in; her old credential and tokens stay revoked; she must add a new credential.
 

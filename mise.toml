@@ -22,8 +22,11 @@ echo "Schema $CREDVANE_DB_SCHEMA dropped. Restart Credvane to recreate it."
 '''
 
 [tasks.docs-check]
-description = "Check that relative links and anchors in the repository's Markdown resolve"
-run = "python3 docs/dev/check-doc-links.py"
+description = "Check that relative links and anchors resolve, and the Markdown style (.markdownlint-cli2.jsonc)"
+run = """
+python3 docs/dev/check-doc-links.py
+npx -y markdownlint-cli2@0.18.1 "**/*.md" "#**/node_modules/**"
+"""
 
 [tasks.keycloak-setup]
 description = "Create or complete a Keycloak realm for Credvane and write the client secret to .env.local"

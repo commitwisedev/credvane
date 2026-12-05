@@ -39,9 +39,9 @@ credentials page, and that the deadline revokes or flags what nobody answered fo
    **Expect:** both revoked at the deadline by "Access review" (Audit page: `CREDENTIAL_REVOKED` by that account);
    the outcome lists alice's Local API first as revoked while `nightly-report` was still reading it, and alice and
    deployer as not answering. The admin notice for the start is gone and a closed notice appears.
-9. **Flagged credential.** As alice add `good-review-4` (her earlier value was revoked in step 8). Start `Flag again` (all credentials, **Flagged**) and close it
-   without answering.
-   **Expect:** alice's Local API shows "flagged in Flag again" on her credentials page, and is still active.
+9. **Flagged credential.** As alice add `good-review-4` (her earlier value was revoked in step 8). Start `Flag again`
+   (all credentials, **Flagged**) and close it without answering. **Expect:** alice's Local API shows "flagged in Flag
+   again" on her credentials page, and is still active.
 10. **Cancel.** Start `Cancel test`; as alice confirm; as admin **Cancel review**.
     **Expect:** cancelled; alice's answer stands; the rest show cancelled; nothing was revoked.
 

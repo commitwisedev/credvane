@@ -50,8 +50,9 @@ secrets are kept in Credvane's own OpenBao and the organization holds only a ref
 can be replaced but never read back.
 
 - **General:** name, email domain (above) and a contact (name and email) shown to people in the app.
-- **Admins:** admin groups (the configured ones read-only, more can be added), and admin people added by email (they become admins when they first sign in, or at once if
-  already members). Bootstrap admins are listed but cannot be removed there.
+- **Admins:** admin groups (the configured ones read-only, more can be added), and admin people added by email (they
+  become admins when they first sign in, or at once if already members). Bootstrap admins are listed but cannot be
+  removed there.
 
 - **Secret store:** where credential values are kept: Credvane's own platform store (separated per organization),
   OpenBao, HashiCorp Vault, AWS Secrets Manager, Azure Key Vault or Google Secret Manager, or in memory (development
@@ -70,7 +71,8 @@ can be replaced but never read back.
 - name
 - email
 - organization
-- type: `PERSON` or `IDENTITY` (a service identity), or `SYSTEM` for the accounts Credvane keeps for its own automated actors (never shown)
+- type: `PERSON` or `IDENTITY` (a service identity), or `SYSTEM` for the accounts Credvane keeps for its own automated
+  actors (never shown)
 - status: active or deactivated (drives lifecycle management and revocation)
 - admin: flagged as an organization admin inside Credvane (in addition to the IdP admin role)
 - any other fields required for lifecycle management
@@ -157,11 +159,11 @@ revoked in Credvane and at the source where possible, and a report is kept (`off
 `USER_OFFBOARDED`). The report lists credentials to revoke at the source by hand and the applications that need a
 new owner. See [Offboarding](../guide/tasks/offboarding.md).
 
-**Workload identity** (Admin → Identities): trust policies let a workload read credentials by presenting its own OIDC token
-(GitHub Actions, GitLab CI, Kubernetes, cloud workload identity) as the bearer on `GET /api/v1/credentials/...`, acting as an
-identity, so no secret is stored with it and nothing is issued: the token is verified on every call. A policy needs at
-least one specific claim, and may set a maximum token age. See
-[Workload identity](../guide/tasks/workload-identity.md).
+**Workload identity** (Admin → Identities): trust policies let a workload read credentials by presenting its own OIDC
+token (GitHub Actions, GitLab CI, Kubernetes, cloud workload identity) as the bearer on `GET /api/v1/credentials/...`,
+acting as an identity, so no secret is stored with it and nothing is issued: the token is verified on every call. A
+policy needs at least one specific claim, and may set a maximum token age. See [Workload
+identity](../guide/tasks/workload-identity.md).
 
 **Admin → Leaks** traces a leaked value to its credential (in any state) or exchange token, with owner, source
 account and readers, and revokes it. Credentials carry a keyed fingerprint of their value (HMAC-SHA256, key in
@@ -245,10 +247,12 @@ capabilities up front so the core never calls an operation an adapter does not s
 1. **First user joins an organization:** v1 has only the default organization, configured by whoever runs Credvane.
    People are provisioned just-in-time on sign-in, and admins come from configuration, the IdP admin role, or the
    Users page.
-2. **Revocation:** split into revoke in Credvane (always: delete the value, block exchange tokens, audit) and revoke
-   at the source (only if the adapter supports it: GitHub, GitLab, API key sources with a `revokeUrl`; not Gitea, whose tokens need the owner's password to delete). Replaced
-   values are revoked at the source too unless the spec turns that off. If the source cannot be revoked, record that; for an
-   offboarding, the admins' notification lists what to revoke by hand (see [notifications](../guide/tasks/notifications.md)). Offboarding a person runs this for all their credentials (Admin → Users → Offboard).
+2. **Revocation:** split into revoke in Credvane (always: delete the value, block exchange tokens, audit) and revoke at
+   the source (only if the adapter supports it: GitHub, GitLab, API key sources with a `revokeUrl`; not Gitea, whose
+   tokens need the owner's password to delete). Replaced values are revoked at the source too unless the spec turns that
+   off. If the source cannot be revoked, record that; for an offboarding, the admins' notification lists what to revoke
+   by hand (see [notifications](../guide/tasks/notifications.md)). Offboarding a person runs this for all their
+   credentials (Admin → Users → Offboard).
 3. **Exchange token format:** custom, whatever supports the use case. No standard is followed if it gets in the way.
 4. **Identities:** any organization admin can manage any identity, including reading and setting its
    credential values and creating its exchange tokens. Because no single admin owns an identity, deactivating an

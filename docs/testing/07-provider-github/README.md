@@ -36,9 +36,8 @@ As alice, on **Credentials**:
 
 1. **Exact scopes.** Add `exact-1`.
    **Expect:** **Active**, **verified**, scopes `read:packages`, the expiry date, the account `<your github login>`.
-2. **Too many scopes.** Add `extra`.
-   **Expect:** **Rejected**: "granted scopes [read:packages, repo:status] differ from the spec [read:packages]". `exact-1` is
-   unchanged.
+2. **Too many scopes.** Add `extra`. **Expect:** **Rejected**: "granted scopes [read:packages, repo:status] differ from
+   the spec [read:packages]". `exact-1` is unchanged.
 3. **A broader parent scope.** Add `broad`.
    **Expect:** **Rejected**: granted scopes [repo] differ from the spec. (GitHub reports only the parent, so
    it cannot be told apart from a token with everything under it.)
@@ -60,9 +59,9 @@ As alice, on **Credentials**:
 7. **Revoke by hand.** Revoke `exact-2`.
    **Expect:** **Revoked**, "Revocation requested at the provider"; `$EXACT2` now answers `401`. GitHub's revocation API
    does not say whether the token existed, so Credvane reports that it *asked*.
-8. **One account per provider.** Add a second spec `GitHub repo status` with scope `repo:status`. On account **B** create a
-   classic token `b-status` with only `repo:status`. Make sure account A has an Active credential for **GitHub read
-   packages** (add a fresh token if you revoked the last one), then add `b-status` for **GitHub repo status**.
+8. **One account per provider.** Add a second spec `GitHub repo status` with scope `repo:status`. On account **B**
+   create a classic token `b-status` with only `repo:status`. Make sure account A has an Active credential for **GitHub
+   read packages** (add a fresh token if you revoked the last one), then add `b-status` for **GitHub repo status**.
    **Expect:** **Rejected**: "this credential belongs to a different github account than your existing credentials". Its
    scopes are right; the account is what is wrong. Replacing the *same* spec's value with a token from B is allowed (it
    replaces the old one), so adding a B token for **GitHub read packages** instead is accepted.

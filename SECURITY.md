@@ -8,7 +8,7 @@ Report it privately, never in a public issue or discussion:
 
 - **GitHub:** [report a vulnerability](https://github.com/commitwisedev/credvane/security/advisories/new) (private
   vulnerability reporting), or
-- **Email:** security@credvane.dev
+- **Email:** <security@credvane.dev>
 
 Say what is affected (version or commit), how to reproduce it, and what it allows. Do not include real credentials.
 

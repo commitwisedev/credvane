@@ -26,7 +26,7 @@ import { IssuerSelect } from './IssuerSelect';
 /**
  * The guided way to set up a workload: name an identity, say what it may read, pick the issuer that mints its token and
  * the claims that identify it, and get the snippet to paste. It creates the identity and its first trust policy together
- * (both or neither); more ways to authenticate are added from the identity's Access tab, and its credential values from
+ * (both or neither); more ways to authenticate are added from the identity's Trust policies and Exchange tokens tabs, and its credential values from
  * its Credentials tab.
  */
 export function NewIdentityFlow({ onClose }: { onClose: () => void }) {
@@ -145,7 +145,7 @@ export function NewIdentityFlow({ onClose }: { onClose: () => void }) {
             {none ? (
               <Text size="sm" c="dimmed">
                 The identity is created with no way to authenticate yet. Applications can use exchange tokens, or you
-                can add a trust policy later on its Access tab.
+                can add a trust policy later on its Trust policies tab.
               </Text>
             ) : (
               <>
@@ -205,7 +205,7 @@ function Created({
     <Stack mt="md">
       <Alert color="green" title={`${identity.name} created`}>
         {family === null
-          ? 'It has no way to authenticate yet. Add a trust policy or an exchange token on its Access tab.'
+          ? 'It has no way to authenticate yet. Add a trust policy or an exchange token on its page.'
           : 'The first trust policy is in place.'}
       </Alert>
       {identity.warnings.length > 0 && (

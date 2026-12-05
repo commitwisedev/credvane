@@ -36,9 +36,9 @@ For the same flow without GitHub, see [14-workload-identity-keycloak](../14-work
    terraform output trust_policy
    ```
 
-4. **Admin → Identities → New identity**, name `ci-api`, may read **Local API**. On the next step choose **GitHub Actions**
-   with the repository and branch from the `trust_policy` output (`<owner>/credvane-oidc-test`, branch `main`), and keep the
-   audience as the `credvane_url` (the flow builds the issuer and claims for you):
+4. **Admin → Identities → New identity**, name `ci-api`, may read **Local API**. On the next step choose **GitHub
+   Actions** with the repository and branch from the `trust_policy` output (`<owner>/credvane-oidc-test`, branch
+   `main`), and keep the audience as the `credvane_url` (the flow builds the issuer and claims for you):
 
    | Field | Value |
    |---|---|
@@ -47,9 +47,9 @@ For the same flow without GitHub, see [14-workload-identity-keycloak](../14-work
    | Audience | the `credvane_url` |
    | Maximum token age | (empty) |
 
-   **Create identity**, then open `ci-api`: on its **Credentials** tab add `good-ci-1` for Local API, and on its **Access**
-   tab **Edit** the trust policy to rename it `github-main` (the flow names it after the identity; the steps below use that
-   name).
+   **Create identity**, then open `ci-api`: on its **Credentials** tab add `good-ci-1` for Local API, and on its **Trust
+   policies** tab **Edit** the trust policy to rename it `github-main` (the flow names it after the identity; the steps
+   below use that name).
 
 ## Steps
 
@@ -57,9 +57,8 @@ For the same flow without GitHub, see [14-workload-identity-keycloak](../14-work
    **Expect:** the job succeeds. In its log: the OIDC token's claims (`iss` is GitHub's, `aud` your address, `repository`
    and `ref` as in the policy); `Credvane answered HTTP 200`; and "got a value of 9 characters (masked in the log)". The
    credential's value does not appear in the log.
-2. **Audited.** **Admin → Audit**.
-   **Expect:** `CREDENTIAL_READ` as `workload: github-main`, subject `ci-api`. There is no `WORKLOAD_TOKEN_ISSUED`: nothing is
-   issued.
+2. **Audited.** **Admin → Audit**. **Expect:** `CREDENTIAL_READ` as `workload: github-main`, subject `ci-api`. There is
+   no `WORKLOAD_TOKEN_ISSUED`: nothing is issued.
 3. **Another branch is refused.** Create a branch `feature` in the repository (copy the workflow to it, since workflows
    run from the branch they are started on) and run it there.
    **Expect:** Credvane answers `403`: "no trust policy matches this token's audience and claims" (the `ref` claim is
@@ -77,10 +76,10 @@ For the same flow without GitHub, see [14-workload-identity-keycloak](../14-work
    Restore the variable.
 8. **A disabled policy.** Disable `github-main`.
    **Expect:** `401`: "the workload token is not trusted: no trust policy for this issuer". Enable it again.
-9. **Access ends with the token.** Add `sleep 700` before the read step (so the job's token is more than ten minutes old), run.
-   **Expect:** GitHub's token has expired by then and the read fails with `401`: access never outlives the token. (Set the
-   policy's **Maximum token age** to `5` instead and run without the sleep after a few minutes of queueing to see the age
-   limit: `403`, "the token is older than the matching trust policy allows".)
+9. **Access ends with the token.** Add `sleep 700` before the read step (so the job's token is more than ten minutes
+   old), run. **Expect:** GitHub's token has expired by then and the read fails with `401`: access never outlives the
+   token. (Set the policy's **Maximum token age** to `5` instead and run without the sleep after a few minutes of
+   queueing to see the age limit: `403`, "the token is older than the matching trust policy allows".)
 10. **No credential available.** Revoke the credential on `ci-api`, run.
     **Expect:** Credvane answers `404` (no active credential).
 11. **Used by.** The `ci-api` page, **Used by** tab.
@@ -93,5 +92,5 @@ cd docs/testing/15-workload-identity-github-actions/terraform
 terraform destroy -var owner=<your github login> -var credvane_url=https://<random>.trycloudflare.com
 ```
 
-Stop the tunnel, delete the trust policy, deactivate the `ci-api` identity (identities are not deleted), and delete your Terraform token if it is not needed
-again.
+Stop the tunnel, delete the trust policy, deactivate the `ci-api` identity (identities are not deleted), and delete your
+Terraform token if it is not needed again.

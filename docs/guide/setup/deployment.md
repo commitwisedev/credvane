@@ -1,8 +1,8 @@
 # Deploying Credvane
 
-A documented single-instance deployment: the container image, the configuration it needs, health checks, and how to
-back up and restore its data. For local development use [development](../../develop/development.md) instead; for the design, see
-[architecture](../../develop/architecture.md).
+A documented single-instance deployment: the container image, the configuration it needs, health checks, and how to back
+up and restore its data. For local development use [development](../../develop/development.md) instead; for the design,
+see [architecture](../../develop/architecture.md).
 
 Credvane is a single stateless Java service that also serves its web app. It keeps metadata in **Postgres** and
 credential **values** in a secret store (**OpenBao** by default), and signs people in through an **OIDC provider**

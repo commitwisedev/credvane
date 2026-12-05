@@ -67,7 +67,7 @@ state; the check runs in the background, so refresh after a few seconds.
    Turn the switch back on.
 9. **Revoke by hand.** On `good-three` choose **Revoke**.
    **Expect:** **Revoked**, "Also revoked at the provider", and a `DELETE` for `good-three` in `./requests.sh`.
-10. **Revoke when the provider refuses.** Add `good-four`, then change what the service does: 
+10. **Revoke when the provider refuses.** Add `good-four`, then change what the service does:
 
     ```
     curl -s -X POST http://localhost:8089/__admin/mappings -H 'Content-Type: application/json' -d '{

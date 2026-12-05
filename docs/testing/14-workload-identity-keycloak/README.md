@@ -36,8 +36,8 @@ workload ──(Keycloak token as the bearer)──► GET /api/v1/credentials/<
      | Audience | `http://localhost:9091` |
      | Maximum token age | (empty) |
 
-     **Create identity.** The flow names the trust policy after the identity, so open `ci-api`, go to its **Access** tab and
-     **Edit** the policy to rename it `payments-keycloak` (the steps below use that name).
+     **Create identity.** The flow names the trust policy after the identity, so open `ci-api`, go to its **Trust
+     policies** tab and **Edit** the policy to rename it `payments-keycloak` (the steps below use that name).
    - Open `ci-api` and on its **Credentials** tab add `good-ci-1` for Local API (Active). The warning about the policy
      naming a spec it holds nothing for disappears.
 
@@ -98,15 +98,14 @@ workload ──(Keycloak token as the bearer)──► GET /api/v1/credentials/<
    **Expect:** `403`: "no trust policy matches this token's audience and claims". `terraform apply` (default) restores it.
 8. **A different audience.** Edit the policy's **Audience** to `http://elsewhere`, repeat.
    **Expect:** `403`, the same message. Set it back.
-9. **Disabling takes effect at once.** Keep the `$OIDC` token from step 2, disable the policy (**Enabled** off) and read with
-   the same token.
-   **Expect:** `401`: "the workload token is not trusted: no trust policy for this issuer". The token that worked a moment ago
-   is refused on the very next read, because nothing was issued that could outlive the policy. Enable it again; **Expect:**
-   the same token reads again.
+9. **Disabling takes effect at once.** Keep the `$OIDC` token from step 2, disable the policy (**Enabled** off) and read
+   with the same token. **Expect:** `401`: "the workload token is not trusted: no trust policy for this issuer". The
+   token that worked a moment ago is refused on the very next read, because nothing was issued that could outlive the
+   policy. Enable it again; **Expect:** the same token reads again.
 10. **An issuer nobody trusts.** Change the policy's **Issuer** to `http://localhost:9999/realms/x`.
     **Expect:** `401`, the same message. Set it back.
-11. **A policy needs a specific claim.** Try to save a policy with no claims, and one with only `team=*`.
-    **Expect:** refused both times: "Require at least one claim with no wildcard (for example repository=example-org/api), so the
+11. **A policy needs a specific claim.** Try to save a policy with no claims, and one with only `team=*`. **Expect:**
+    refused both times: "Require at least one claim with no wildcard (for example repository=example-org/api), so the
     issuer alone cannot let a workload in."
 12. **Two policies match.** Add `payments-env` with the same issuer and audience, claim `env=prod`, same identity and spec.
 
@@ -123,22 +122,21 @@ workload ──(Keycloak token as the bearer)──► GET /api/v1/credentials/<
     curl -si -H "Authorization: Bearer $OIDC" http://localhost:9091/api/v1/credentials/other-api | head -1
     ```
 
-    **Expect:** `403`. Add it to the policy's **May read** without giving `ci-api` a credential for it: **Expect:** `404` (no
-    active credential).
+    **Expect:** `403`. Add it to the policy's **May read** without giving `ci-api` a credential for it: **Expect:**
+    `404` (no active credential).
 14. **Maximum token age.** Set the policy's **Maximum token age** to `1`, wait a little over a minute, and read with the
-    `$OIDC` token from step 2 (do not fetch a new one).
-    **Expect:** `403`: "the token is older than the matching trust policy allows (at most 1 minute since it was issued): ask
-    the platform for a fresh one". Fetch a fresh token and read: **Expect:** `200`. Clear the field; **Expect:** the old token
-    reads again (until its own expiry).
+    `$OIDC` token from step 2 (do not fetch a new one). **Expect:** `403`: "the token is older than the matching trust
+    policy allows (at most 1 minute since it was issued): ask the platform for a fresh one". Fetch a fresh token and
+    read: **Expect:** `200`. Clear the field; **Expect:** the old token reads again (until its own expiry).
 15. **A deactivated identity.** Deactivate `ci-api` (its page, **Deactivate**).
     **Expect:** a read is refused with `403`: "user is deactivated". Reactivate it; **Expect:** reads work again (`200`).
 16. **Exchange tokens still exist for applications without an identity.** Create an exchange token for `ci-api` (its
-    **Access** tab, **Create token**, as in [10](../10-exchange-tokens/README.md)) and read with it.
-    **Expect:** `200`. It is a different kind of caller: audited under its application name, and a `cst_` value is never tried as an
-    OIDC token.
-17. **A signed-by-someone-else token.** Create a second client in a different realm (or sign a JWT yourself with another key)
-    that claims the same `iss`, `aud` and `team`.
-    **Expect:** `401`: the signature does not verify against Keycloak's published keys.
+    **Exchange tokens** tab, **Create token**, as in [10](../10-exchange-tokens/README.md)) and read with it.
+    **Expect:** `200`. It is a different kind of caller: audited under its application name, and a `cst_` value is never
+    tried as an OIDC token.
+17. **A signed-by-someone-else token.** Create a second client in a different realm (or sign a JWT yourself with another
+    key) that claims the same `iss`, `aud` and `team`. **Expect:** `401`: the signature does not verify against
+    Keycloak's published keys.
 
 ## Cleanup
 

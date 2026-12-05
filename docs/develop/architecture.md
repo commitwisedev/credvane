@@ -12,8 +12,8 @@ Postgres keeps only a reference to them. Credvane's own secrets (such as an exte
 kept in a statically configured OpenBao, Credvane's "platform" store.
 
 The app is not a separate deployment. Gradle builds it and packs it into the jar, so it shares the service's origin: no
-CORS, and the server-side session (the `SESSION` cookie) is the only browser session. Secret values are fetched on demand, held in component state only
-while shown, and hide themselves after 30 seconds.
+CORS, and the server-side session (the `SESSION` cookie) is the only browser session. Secret values are fetched on
+demand, held in component state only while shown, and hide themselves after 30 seconds.
 
 ```
  browser ──(OIDC sign-in, cookie)──► web app + browser API ─┐
@@ -34,9 +34,10 @@ while shown, and hide themselves after 30 seconds.
 | Admin API (v1)  | `/api/v1/admin/**`                                 | Automation (Terraform, CI) | Admin API key (`cat_…`) as bearer |
 
 The web app's HTML is the same public document for every route; all data comes from the browser API, which enforces
-sign-in and membership. The machine API accepts only exchange tokens and workload OIDC tokens (`MachineApiFilter`) and the browser API accepts
-neither, so a token issued to an application or a workload can never open an admin page. The admin API is the versioned,
-API-key-authenticated contract for automation; see [below](#the-versioned-admin-api-and-its-duplication).
+sign-in and membership. The machine API accepts only exchange tokens and workload OIDC tokens (`MachineApiFilter`) and
+the browser API accepts neither, so a token issued to an application or a workload can never open an admin page. The
+admin API is the versioned, API-key-authenticated contract for automation; see
+[below](#the-versioned-admin-api-and-its-duplication).
 
 ### Browser sessions
 

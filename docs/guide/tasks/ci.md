@@ -38,9 +38,10 @@ The same in every integration (`CREDVANE_*` variables in GitLab):
 | `audience` | Instead of `identity`, when the policy's audience is something else |
 | `cli-version`, `cli-sha256`, `cli-download-url`, `cli-path` | Buildkite and GitLab only: which CLI to install, its archive's expected SHA-256, a mirror of the release, or an installed binary to use instead |
 
-For Buildkite and GitLab, the CLI is downloaded from its [GitHub release](https://github.com/commitwisedev/credvane-cli/releases). Runners that cannot reach it can use a mirror
-holding the same archives and `SHA256SUMS` (`cli-download-url`), or a CLI baked into the image (`cli-path`). Pin
-`cli-sha256` so that a changed release cannot change the binary.
+For Buildkite and GitLab, the CLI is downloaded from its [GitHub
+release](https://github.com/commitwisedev/credvane-cli/releases). Runners that cannot reach it can use a mirror holding
+the same archives and `SHA256SUMS` (`cli-download-url`), or a CLI baked into the image (`cli-path`). Pin `cli-sha256` so
+that a changed release cannot change the binary.
 
 ## GitHub, Forgejo and Gitea Actions
 

@@ -46,6 +46,7 @@ Open **Admin → Settings → Secret store** and choose **OpenBao**.
    ```
    curl -s -H 'X-Vault-Token: root' http://localhost:8200/v1/credvane-test/data/credvane/credentials/<id> | jq .data.data
    ```
+
 3. **The store is locked while values are in it.** Try to change the mount or switch back to Credvane's own OpenBao.
    **Expect:** refused: values are stored here; revoke those credentials first. Saving with nothing changed works.
 4. **Revoking deletes the value.** Revoke `good-bao-1`.

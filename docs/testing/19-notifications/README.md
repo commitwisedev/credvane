@@ -8,7 +8,7 @@ channel, and that failures are visible. Email goes to Mailpit, a local SMTP serv
 - [00-environment](../00-environment/README.md), [09-provider-api-key](../09-provider-api-key/README.md) (spec
   `Local API`), WireMock loaded. The development profile allows private hosts, which a local SMTP server needs.
 - Start Mailpit: `docker run -d --name credvane-mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit`. Its inbox is at
-  http://localhost:8025.
+  <http://localhost:8025>.
 - Set `CREDVANE_PUBLIC_URL=http://localhost:8080` before starting Credvane, so emails carry links.
 - As admin, **Settings → Notifications → Email → Edit**: server `localhost`, port `1025`, security **None**, no
   username, from `credvane@example.com`. Save.

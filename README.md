@@ -56,7 +56,7 @@ CREDVANE_SETUP_ADMIN_EMAIL=you@example.com mise run keycloak-setup   # realm, cl
 cd server && MICRONAUT_ENVIRONMENTS=dev mise exec -- ./gradlew run
 ```
 
-Then open http://localhost:9091 and sign in with the user and password the setup printed. Details are in
+Then open <http://localhost:9091> and sign in with the user and password the setup printed. Details are in
 [development](docs/develop/development.md).
 
 ## Security

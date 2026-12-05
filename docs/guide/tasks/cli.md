@@ -330,5 +330,5 @@ line. `run` exits with the program's own code. Messages never contain a value or
 ## Reading an identity's credentials without OIDC
 
 An identity (a team's or an application's service identity) can also be read with an exchange token, which an admin
-creates on the identity's **Access** tab; give the program that token through `CREDVANE_TOKEN`. Prefer a trust policy
-where the workload has a platform identity: see [workload identity](workload-identity.md).
+creates on the identity's **Exchange tokens** tab; give the program that token through `CREDVANE_TOKEN`. Prefer a trust
+policy where the workload has a platform identity: see [workload identity](workload-identity.md).

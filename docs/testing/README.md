@@ -5,8 +5,8 @@ with the result to expect, and how to clean up. Where a cloud or another service
 directory has a `terraform/` folder that creates the resources and permissions the
 scenario needs and prints the values to paste into Credvane.
 
-Nothing here runs automatically. The automated tests are `cd server && mise exec -- ./gradlew test`; these scenarios cover what
-those cannot: real clouds, real providers, a real browser, and how the pieces behave together.
+Nothing here runs automatically. The automated tests are `cd server && mise exec -- ./gradlew test`; these scenarios
+cover what those cannot: real clouds, real providers, a real browser, and how the pieces behave together.
 
 ## Start here
 
@@ -43,8 +43,9 @@ those cannot: real clouds, real providers, a real browser, and how the pieces be
 
 - **Credvane** is at `http://localhost:9091` unless a README says otherwise. Scripts read `CREDVANE` to change that.
 - Steps say **Admin → Settings → ...** for the web app's navigation, and show `curl` for the machine and SCIM APIs.
-  Admin actions are done in the web app (the admin API at `/api/v1/admin` needs an admin API key, which most scenarios do not create). Calls from the browser console
-  that change something need the header `X-Requested-With` (any value), or they answer "cross-site request refused".
+  Admin actions are done in the web app (the admin API at `/api/v1/admin` needs an admin API key, which most scenarios
+  do not create). Calls from the browser console that change something need the header `X-Requested-With` (any value),
+  or they answer "cross-site request refused".
 - Each step ends with **Expect:** the result that means it passed. Anything else is a finding: note the step number,
   what you did and what you saw.
 - Use throwaway accounts, projects and subscriptions. Terraform state files contain the secrets it creates, so they
