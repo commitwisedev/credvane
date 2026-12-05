@@ -4,6 +4,8 @@ import { Navigate, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Context, Settings, Spec, User } from '../api/types';
 import { AdminOnly } from '../app/AdminOnly';
+import { COLLAPSED_KEY } from '../app/OrgLayout';
+import { docUrl } from '../app/navigation';
 import { OrgLayout } from '../app/OrgLayout';
 import { mockApi, renderApp } from '../test/utils';
 import { SourcesPage } from './admin/SourcesPage';
@@ -141,32 +143,41 @@ const settings: Settings = {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('navigation', () => {
-  it('is a vertical list of links with the current page marked', async () => {
+  it('is a vertical list of links in sections, with the current page marked', async () => {
     mockApi({ 'GET /api/context': admin, 'GET /api/credentials': [] });
     app('/');
     const nav = await screen.findByRole('navigation', { name: 'Main' });
-    // The admin pages are grouped into collapsing sections (Identities, Secrets), so those pages show once expanded;
-    // the rest are flat links.
     const links = within(nav)
       .getAllByRole('link')
       .map((l) => l.textContent);
     expect(links).toEqual([
       'Credentials',
       'Exchange tokens',
+      'Specs',
+      'Sources',
+      'Secret store',
+      'Token settings',
       'Users',
+      'Admins',
+      'Provisioning',
+      'Identities',
+      'Issuers',
+      'Audit log',
       'Access reviews',
       'Leaks',
-      'Audit',
+      'Retention and streams',
+      'General',
+      'API keys',
+      'Notifications',
       'Log out',
       'Docs',
       'Source',
     ]);
+    for (const section of ['Secrets', 'People and workloads', 'Audit and discovery', 'Site settings']) {
+      expect(within(nav).getByText(section)).toBeInTheDocument();
+    }
     expect(within(nav).getByRole('link', { name: 'Credentials' })).toHaveAttribute('data-active', 'true');
     expect(within(nav).getByRole('link', { name: 'Users' })).not.toHaveAttribute('data-active');
-    expect(within(nav).queryByRole('link', { name: 'Specs' })).not.toBeInTheDocument();
-    await userEvent.click(within(nav).getByText('Secrets'));
-    expect(await within(nav).findByRole('link', { name: 'Specs' })).toBeInTheDocument();
-    expect(within(nav).getByRole('link', { name: 'Sources' })).toBeInTheDocument();
   });
 
   it('serves the pages at the root, with links that stay there', async () => {
@@ -174,17 +185,76 @@ describe('navigation', () => {
     app('/');
     const nav = await screen.findByRole('navigation', { name: 'Main' });
     expect(within(nav).getByRole('link', { name: 'Credentials' })).toHaveAttribute('href', '/');
-    expect(within(nav).getByRole('link', { name: 'Credentials' })).toHaveAttribute('data-active', 'true');
-    await userEvent.click(within(nav).getByText('Secrets'));
-    expect(await within(nav).findByRole('link', { name: 'Specs' })).toHaveAttribute('href', '/admin/specs');
+    expect(within(nav).getByRole('link', { name: 'Specs' })).toHaveAttribute('href', '/admin/specs');
+    expect(within(nav).getByRole('link', { name: 'Secret store' })).toHaveAttribute(
+      'href',
+      '/admin/settings/secret-store',
+    );
   });
 
-  it('has no admin section for members', async () => {
+  it('has no admin sections for members', async () => {
     mockApi({ 'GET /api/context': member, 'GET /api/credentials': [] });
     app('/');
     const nav = await screen.findByRole('navigation', { name: 'Main' });
     expect(within(nav).queryByRole('link', { name: 'Specs' })).not.toBeInTheDocument();
-    expect(within(nav).queryByText('Admin')).not.toBeInTheDocument();
+    expect(within(nav).queryByText('Secrets')).not.toBeInTheDocument();
+  });
+
+  it('collapses a section, remembers it, and opens it again when navigation lands there', async () => {
+    localStorage.removeItem(COLLAPSED_KEY);
+    mockApi({ 'GET /api/context': admin, 'GET /api/credentials': [] });
+    app('/');
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    const heading = within(nav).getByRole('button', { name: 'Site settings' });
+    expect(heading).toHaveAttribute('aria-expanded', 'true');
+
+    await userEvent.click(heading);
+    expect(heading).toHaveAttribute('aria-expanded', 'false');
+    expect(JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? '[]')).toEqual(['Site settings']);
+    // The other sections stay open.
+    expect(within(nav).getByRole('button', { name: 'Secrets' })).toHaveAttribute('aria-expanded', 'true');
+
+    await userEvent.click(heading);
+    expect(heading).toHaveAttribute('aria-expanded', 'true');
+    expect(JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? '[]')).toEqual([]);
+  });
+
+  it("opens the current page's section even if it was collapsed", async () => {
+    localStorage.setItem(COLLAPSED_KEY, JSON.stringify(['Secrets', 'Site settings']));
+    mockApi({ 'GET /api/context': admin, 'GET /api/specs': [] });
+    app('/admin/specs');
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    expect(within(nav).getByRole('button', { name: 'Secrets' })).toHaveAttribute('aria-expanded', 'true');
+    expect(within(nav).getByRole('button', { name: 'Site settings' })).toHaveAttribute('aria-expanded', 'false');
+    localStorage.removeItem(COLLAPSED_KEY);
+  });
+
+  it('links each page to its own help on the docs site', async () => {
+    mockApi({ 'GET /api/context': admin, 'GET /api/credentials': [] });
+    app('/');
+    const help = await screen.findByRole('link', { name: /Help for this page/ });
+    expect(help).toHaveAttribute('href', 'https://credvane.dev/docs/usage/credentials');
+    expect(help).toHaveAttribute('target', '_blank');
+  });
+});
+
+describe('help links', () => {
+  it.each([
+    ['/', 'usage/credentials'],
+    ['/tokens', 'usage/exchange-tokens'],
+    ['/cli-login', 'cli'],
+    ['/admin/specs', 'admin/specs'],
+    ['/admin/identities/8e5325c3-60f5-4560-a258-deb8ad81f71b', 'admin/identities'],
+    ['/admin/access-reviews/r1', 'admin/access-reviews'],
+    ['/admin/settings/tokens', 'admin/settings/exchange-tokens'],
+    ['/admin/settings/audit', 'admin/settings/audit'],
+    ['/admin/audit', 'admin/audit'],
+  ])('%s opens docs/%s', (path, doc) => {
+    expect(docUrl(path)).toBe(`https://credvane.dev/docs/${doc}`);
+  });
+
+  it('falls back to the docs home', () => {
+    expect(docUrl('/somewhere/else')).toBe('https://credvane.dev/docs');
   });
 });
 
@@ -737,11 +807,10 @@ describe('admin modals', () => {
     expect(await screen.findByText('Admins only')).toBeInTheDocument();
   });
 
-  it('groups the settings pages under a collapsible Settings menu', async () => {
+  it('lists the settings pages in their sidebar sections', async () => {
     mockApi({ 'GET /api/context': admin, 'GET /api/admin/settings': settings });
     app('/admin/settings/general');
     const nav = await screen.findByRole('navigation', { name: 'Main' });
-    // The Settings group opens itself because a settings page is active.
     for (const name of ['General', 'Admins', 'Secret store', 'API keys', 'Provisioning']) {
       expect(await within(nav).findByRole('link', { name })).toBeInTheDocument();
     }

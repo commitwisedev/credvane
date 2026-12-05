@@ -10,7 +10,7 @@ Credvane implements SCIM 2.0 users ([RFC 7643](https://datatracker.ietf.org/doc/
 
 ## 1. Get the address and token
 
-**Admin → Settings → Provisioning (SCIM) → Generate token.**
+**People and workloads → Provisioning (SCIM) → Generate token.**
 
 - **SCIM base URL**: `https://<credvane>/scim/v2`
 - **Token**: shown once; the identity provider sends it as `Authorization: Bearer <token>`.
@@ -39,7 +39,7 @@ and HTTP header (bearer token) authentication with the token. Turn on **Create u
 
 Keycloak does not send SCIM to applications itself; it needs a community extension. See
 [Keycloak: send SCIM to Credvane](keycloak-scim.md). Without one, offboard people in Credvane with
-**Admin → Users → Offboard**.
+**People and workloads → Users → Offboard**.
 
 ## What Credvane does with each request
 
@@ -48,7 +48,7 @@ Keycloak does not send SCIM to applications itself; it needs a community extensi
 | Looks a person up (`GET /Users?filter=userName eq "..."`) | Finds them by email |
 | Creates a person (`POST /Users`) | Adds them as a member (`userName`, or the primary email, must be an email address). A person who already exists gets `409` |
 | Changes the name (`PUT`, or `PATCH displayName` / `name`) | Renames them |
-| Deactivates (`active: false` by `PUT` or `PATCH`) | **Offboards them**, as **Admin → Users → Offboard** does |
+| Deactivates (`active: false` by `PUT` or `PATCH`) | **Offboards them**, as **People and workloads → Users → Offboard** does |
 | Deletes (`DELETE /Users/{id}`) | Offboards them too. They stay as a deactivated user so their audit trail and report remain |
 | Reactivates (`active: true`) | Lets them sign in again. Credentials revoked when they were offboarded stay revoked |
 

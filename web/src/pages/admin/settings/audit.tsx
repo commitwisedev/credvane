@@ -40,7 +40,7 @@ import { QueryState } from '../../../components/QueryState';
 import { formatWhen } from '../../../lib/format';
 import { Row, SettingsSection } from './sections';
 
-/** Settings → Audit: how long the audit log is kept, and the streams that forward it to a SIEM. */
+/** Audit and discovery → Retention and streams: how long the audit log is kept, and the streams that forward it to a SIEM. */
 export function AuditSettingsPage() {
   const retention = useAuditRetention();
   const [editing, setEditing] = useState(false);

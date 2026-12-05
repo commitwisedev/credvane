@@ -35,9 +35,9 @@ user, which matters for step 7.
    | `extra_scope` | `read_api`, `read_repository` | too much access |
    | `wrong_scope` | `read_repository` | a different spec's scopes |
 
-3. In Credvane: **Admin → Providers → GitLab → Configure**. Leave **Base URL** empty for GitLab.com, or
+3. In Credvane: **Secrets → Sources → GitLab → Configure**. Leave **Base URL** empty for GitLab.com, or
    `https://<host>/api/v4` for self-managed.
-4. **Admin → Specs → Add a spec**: name `GitLab read API`, provider GitLab, scopes `read_api`. Leave **Revoke replaced
+4. **Secrets → Specs → Add a spec**: name `GitLab read API`, provider GitLab, scopes `read_api`. Leave **Revoke replaced
    values at GitLab** on. Key: `gitlab-read-api`.
 
 ## Steps

@@ -43,7 +43,7 @@ import java.util.regex.Pattern;
 
 /**
  * SCIM 2.0 (RFC 7643 and 7644) user provisioning for identity providers such as Okta, Microsoft Entra ID and
- * Keycloak. Authenticated with the organization's SCIM bearer token (Admin → Settings → Provisioning).
+ * Keycloak. Authenticated with the organization's SCIM bearer token (People and workloads → Provisioning).
  *
  * <p>People only: creating provisions a person, a display name change renames them, and deactivating
  * ({@code active: false}, by PUT, PATCH or DELETE) <b>offboards</b> them: tokens and credentials are revoked and a
@@ -91,7 +91,7 @@ public class ScimController {
                 "sort", Map.of("supported", false),
                 "etag", Map.of("supported", false),
                 "authenticationSchemes", List.of(Map.of("type", "oauthbearertoken", "name", "Bearer token",
-                        "description", "The SCIM token from Admin → Settings → Provisioning")))));
+                        "description", "The SCIM token from People and workloads → Provisioning")))));
     }
 
     @Get("/ResourceTypes")

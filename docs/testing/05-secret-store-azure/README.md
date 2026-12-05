@@ -31,7 +31,7 @@ has only been tried against a stand-in. Treat anything unexpected here as a find
 
 ## Steps
 
-Open **Admin → Settings → Secret store** and choose **Azure Key Vault**.
+Open **Secrets → Secret store** and choose **Azure Key Vault**.
 
 1. **Client secret.** Vault URL from `settings`, name prefix `credvane-`, sign in with **client-secret**, tenant id,
    client id and client secret from Terraform, authority host unchanged, purge deleted values **yes**. Save.

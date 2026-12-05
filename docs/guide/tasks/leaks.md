@@ -1,6 +1,6 @@
 # Responding to a leak
 
-Found a token or key where it should not be, in a public repository, a log, a ticket or a chat? **Admin → Leaks**
+Found a token or key where it should not be, in a public repository, a log, a ticket or a chat? **Audit and discovery → Leaks**
 tells you whose it is, what it can do and what uses it, and lets you revoke it.
 
 ## Look it up

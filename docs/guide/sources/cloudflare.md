@@ -12,7 +12,7 @@ works. Use this source for new specs.
 
 ## Configure the source
 
-**Admin → Sources → Cloudflare → Configure**
+**Secrets → Sources → Cloudflare → Configure**
 
 | Field | Value |
 |---|---|
@@ -25,7 +25,7 @@ checked and people are linked to `https://dash.cloudflare.com/profile/api-tokens
 
 ## Define a spec
 
-**Admin → Specs → Add spec**, source **Cloudflare**.
+**Secrets → Specs → Add spec**, source **Cloudflare**.
 
 - **Scopes**: Cloudflare permission group names as the dashboard shows them, for example `DNS Write` or `Zone Read`.
   Press Enter after each. Cloudflare has hundreds of permission groups, so Credvane does not check the names; a typo
@@ -61,5 +61,5 @@ Cloudflare yourself.
 | `the source rejected the credential` | Cloudflare refused the token, or reports it disabled or expired. Create a new one. |
 | `granted scopes [...] differ from the spec [...]` | The token has different permission groups. Create one with exactly the spec's. |
 | Rejected as unverifiable | The token lacks API Tokens Read and the spec does not accept attested credentials. Add the permission to the token. |
-| Stays **Pending**, `not checked yet: ...accountId...` | The `accountId` setting is not a 32-character account id. Fix it on Admin → Sources. |
+| Stays **Pending**, `not checked yet: ...accountId...` | The `accountId` setting is not a 32-character account id. Fix it on Secrets → Sources. |
 | Stays **Pending**, `not checked yet: Cloudflare answered ...` | Cloudflare gave an unexpected answer; it is retried. |

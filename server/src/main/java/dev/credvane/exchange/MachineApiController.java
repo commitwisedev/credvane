@@ -83,8 +83,12 @@ public class MachineApiController {
             // A person may read any spec they hold a value for; one they hold none for is "not found", as in the app.
             throw CredvaneException.notFound("active credential for " + found.get().name());
         }
-        CredentialSpec resolved = found.filter(s -> auth.specIds().contains(s.id()))
-                .orElseThrow(() -> CredvaneException.forbidden("this token may not read that credential spec"));
+        Optional<CredentialSpec> allowed = found.filter(s -> auth.specIds().contains(s.id()));
+        if (allowed.isEmpty()) {
+            refused(auth, spec, "not one of the token's specs");
+            throw CredvaneException.forbidden("this token may not read that credential spec");
+        }
+        CredentialSpec resolved = allowed.get();
         CredentialService.ServedCredential served = credentials.serve(auth.organization(), auth.user().id(),
                         resolved.id())
                 .orElseThrow(() -> CredvaneException.notFound("active credential for " + resolved.name()));
@@ -106,6 +110,20 @@ public class MachineApiController {
                         served.value().reveal(), c.verification() == null ? null : c.verification().name(),
                         c.expiry()))
                 .header("Cache-Control", "no-store");
+    }
+
+    private void refused(MachineCaller auth, String spec, String reason) {
+        AuditEvent event = AuditEvent.of(auth.organization().id(), AuditAction.CREDENTIAL_READ_REFUSED)
+                .subject(auth.user().id()).with("application", auth.application()).with("spec", spec)
+                .with("reason", reason).detail(auth.application() + " asked for " + spec + ": " + reason);
+        if (auth.workloadTrustId() != null) {
+            event = event.workload(auth.workloadTrustId()).with("via", "workload");
+        } else if (auth.exchangeTokenId() != null) {
+            event = event.token(auth.exchangeTokenId()).with("via", "token");
+        } else {
+            event = event.actor(auth.user().id()).with("via", "session");
+        }
+        audit.record(event);
     }
 
     private Optional<CredentialSpec> resolve(MachineCaller auth, String spec) {

@@ -298,6 +298,20 @@ class UiApiTest {
         List<?> steps = (List<?>) guide.get("steps");
         assertEquals("text", ((Map<?, ?>) steps.get(0)).get("kind"));
         assertEquals("Ask platform.", ((Map<?, ?>) steps.get(0)).get("text"));
+        // Shown once, not again by the guide endpoint.
+        assertEquals(1, steps.stream().filter(step -> "Ask platform.".equals(((Map<?, ?>) step).get("text"))).count());
+    }
+
+    @Test
+    void aGitSourceGuideStartsWithTheSpecInstructions() {
+        Setup s = setup();
+        Map<String, Object> spec = json(post("/api/specs", Map.of("name", "packages", "source", "forgejo",
+                "description", "Read packages", "instructions", "Use the platform-bot account.",
+                "scopes", List.of("read:package", "read:user"), "allowUnverified", false), s.admin(), s.org().code()));
+        Map<String, Object> guide = json(get("/api/specs/" + spec.get("id") + "/guide", s.member(), s.org().code()));
+        List<?> steps = (List<?>) guide.get("steps");
+        assertEquals("Use the platform-bot account.", ((Map<?, ?>) steps.get(0)).get("text"));
+        assertTrue(steps.size() > 1, "the source's own steps follow");
     }
 
     @Test

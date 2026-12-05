@@ -32,7 +32,7 @@ import java.util.Optional;
 
 /**
  * Notification settings and email channels over the versioned admin API, so Terraform can manage them. A thin facade
- * over {@link NotificationService}, the same service Settings → Notifications uses.
+ * over {@link NotificationService}, the same service Site settings → Notifications uses.
  *
  * <ul>
  *   <li>{@code /notification-settings} is one object per organization: {@code PUT} replaces it, {@code DELETE} resets it

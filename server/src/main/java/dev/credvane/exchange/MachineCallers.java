@@ -2,6 +2,9 @@ package dev.credvane.exchange;
 
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import dev.credvane.audit.AuditAction;
+import dev.credvane.audit.AuditEvent;
+import dev.credvane.audit.AuditService;
 import dev.credvane.common.CredvaneException;
 import dev.credvane.credential.CredentialService;
 import dev.credvane.org.Organization;
@@ -32,12 +35,14 @@ public class MachineCallers {
     private final OrganizationService organizations;
     private final WorkloadIdentityService workloads;
     private final CredentialService credentials;
+    private final AuditService audit;
 
     public MachineCallers(OrganizationService organizations, WorkloadIdentityService workloads,
-                          CredentialService credentials) {
+                          CredentialService credentials, AuditService audit) {
         this.organizations = organizations;
         this.workloads = workloads;
         this.credentials = credentials;
+        this.audit = audit;
     }
 
     public MachineCaller resolve(Authentication authentication, HttpRequest<?> request) {
@@ -59,7 +64,16 @@ public class MachineCallers {
                     UUID.fromString(String.valueOf(attributes.get("cliSessionId"))));
         }
         JWTClaimsSet claims = parse(String.valueOf(attributes.get("token")));
-        WorkloadIdentityService.Authorized ok = workloads.authorize(org, claims, request.getParameters().get("policy"));
+        WorkloadIdentityService.Authorized ok;
+        try {
+            ok = workloads.authorize(org, claims, request.getParameters().get("policy"));
+        } catch (CredvaneException e) {
+            // The token is signed by a trusted issuer, so this is a real workload that no policy lets in.
+            String who = "workload: " + claims.getIssuer() + " sub " + claims.getSubject();
+            audit.record(AuditEvent.of(org.id(), AuditAction.CREDENTIAL_READ_REFUSED).with("application", who)
+                    .with("via", "workload").with("reason", e.getMessage()).detail(who + ": " + e.getMessage()));
+            throw e;
+        }
         return new MachineCaller(org, ok.user(), ok.policy().specIdSet(),
                 "workload: " + ok.policy().name(), null, ok.policy().id(), null);
     }

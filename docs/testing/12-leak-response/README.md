@@ -1,7 +1,7 @@
 # 12. Leak response
 
-You found a value in a log or repository. Checks that **Admin → Leaks** identifies whose it is, what depends on it,
-and revokes it, including values that were already revoked.
+You found a value in a log or repository. Checks that **Audit and discovery → Leaks** identifies whose it is, what
+depends on it, and revokes it, including values that were already revoked.
 
 ## Setup
 
@@ -10,7 +10,7 @@ and revokes it, including values that were already revoked.
 - As alice add `good-leak-1` for Local API and create an exchange token `report-job` for it (note the `cst_...` value).
   Read the credential once with the token.
 - As alice add `good-leak-2` (replaces `good-leak-1`, which becomes Revoked, replaced).
-- As admin open **Admin → Leaks**.
+- As admin open **Audit and discovery → Leaks**.
 
 ## Steps
 
@@ -26,7 +26,7 @@ and revokes it, including values that were already revoked.
    **Expect:** no match, with the advice to revoke it at the service it belongs to.
 5. **Whitespace and empty.** Paste the value with a trailing newline; then submit empty.
    **Expect:** the first still matches; the second is refused ("Paste the value that leaked").
-6. **The value is not kept.** Check **Admin → Audit** and the browser's network tab for the lookup.
+6. **The value is not kept.** Check **Audit and discovery → Audit log** and the browser's network tab for the lookup.
    **Expect:** audit has `LEAK_CHECKED` with counts ("1 credential, no exchange token matched"), never the value. The
    response contains no secret value.
 7. **Revoke the credential.** On the `good-leak-2` match choose **Revoke**.

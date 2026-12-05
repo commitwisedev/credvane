@@ -52,7 +52,7 @@ and [workload identity](tasks/workload-identity.md) for trust policies and per-p
 
 ## The admin API
 
-An admin creates an **admin API key** (`cat_...`) on **Settings → API keys**, with a scope:
+An admin creates an **admin API key** (`cat_...`) on **Site settings → API keys**, with a scope:
 
 - `admin`: everything below, including the audit log;
 - `audit:read`: only `GET /api/v1/admin/audit`, for a SIEM or an auditor's tooling.
@@ -86,4 +86,4 @@ expose it.
 
 ## SCIM
 
-SCIM 2.0 users at `/scim/v2`, with a token from **Settings → Provisioning**. See [SCIM provisioning](setup/scim.md).
+SCIM 2.0 users at `/scim/v2`, with a token from **People and workloads → Provisioning**. See [SCIM provisioning](setup/scim.md).

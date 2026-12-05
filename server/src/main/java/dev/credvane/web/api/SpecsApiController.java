@@ -29,6 +29,7 @@ import io.micronaut.security.annotation.Secured;
 import io.micronaut.security.authentication.Authentication;
 import io.micronaut.security.rules.SecurityRule;
 
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
@@ -65,9 +66,24 @@ public class SpecsApiController {
         Principal principal = api.principal(request, authentication);
         CredentialSpec spec = specs.get(principal.org().id(), id);
         CredentialSource source = sources.get(spec.source());
-        List<GuideStepDto> steps = source.guide(spec, sourceConfig.get(principal.org().id(), spec.source()))
-                .stream().map(SpecsApiController::toDto).toList();
-        return new GuideDto(toDto(spec), steps);
+        List<GuideStep> steps = source.guide(spec, sourceConfig.get(principal.org().id(), spec.source()));
+        return new GuideDto(toDto(spec), withInstructions(spec, steps).stream().map(SpecsApiController::toDto).toList());
+    }
+
+    /**
+     * The admin's instructions for the spec come first in every guide. Some sources already put them in their own
+     * steps (API keys, Cloudflare); the others (GitHub, GitLab, Gitea, Forgejo) do not, so add them here.
+     */
+    static List<GuideStep> withInstructions(CredentialSpec spec, List<GuideStep> steps) {
+        String text = spec.instructions();
+        if (text == null || text.isBlank()
+                || steps.stream().anyMatch(s -> s instanceof GuideStep.Instructions i && text.equals(i.text()))) {
+            return steps;
+        }
+        List<GuideStep> all = new ArrayList<>(steps.size() + 1);
+        all.add(new GuideStep.Instructions(text));
+        all.addAll(steps);
+        return all;
     }
 
     @Post

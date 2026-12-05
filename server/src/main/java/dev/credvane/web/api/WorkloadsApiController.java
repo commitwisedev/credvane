@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Trust policies for workload identity (Admin → Identities, on an identity's Trust policies tab). */
+/** Trust policies for workload identity (People and workloads → Identities, on an identity's Trust policies tab). */
 @Controller("/api/admin/workloads")
 @Produces(MediaType.APPLICATION_JSON)
 @Secured(SecurityRule.IS_AUTHENTICATED)

@@ -27,7 +27,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Identities (Admin → Identities): the service identities that own credentials, with what can authenticate as them and
+ * Identities (People and workloads → Identities): the service identities that own credentials, with what can authenticate as them and
  * what looks wrong. Credentials, exchange tokens and who depends on them are read through the same routes as for a person,
  * passing {@code as=<identity id>}; trust policies through {@code /api/admin/workloads}. Deactivating and reactivating
  * use {@code POST /api/admin/users/{id}/status}. There is no delete: an identity is only ever deactivated.

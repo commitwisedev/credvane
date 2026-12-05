@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Settings → Notifications and the admin notices, through the browser API. */
+/** Site settings → Notifications and the admin notices, through the browser API. */
 @MicronautTest(transactional = false)
 class NotificationsApiTest extends ApiTestSupport {
 

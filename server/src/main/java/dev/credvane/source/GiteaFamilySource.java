@@ -92,7 +92,18 @@ abstract class GiteaFamilySource implements CredentialSource {
                         + " (write includes read, and some scopes include others), so declare exactly those");
             }
         }
+        if (problems.isEmpty() && !spec.allowUnverified() && !readsUser(ForgejoScopes.normalize(declared))) {
+            // Without read:user the check cannot see whose token it is or list its scopes, so every token would be
+            // rejected as unverifiable.
+            problems.add(name + " needs the read:user scope to verify a token: add read:user to the scopes, or allow "
+                    + "unverified credentials");
+        }
         return SpecCheck.problems(problems);
+    }
+
+    private static boolean readsUser(Set<String> canonical) {
+        return canonical.contains("read:user") || canonical.contains("write:user")
+                || canonical.contains(ForgejoScopes.ALL);
     }
 
     @Override
@@ -129,7 +140,9 @@ abstract class GiteaFamilySource implements CredentialSource {
         }
         if (r.status() == 403 && r.body() != null && r.body().contains("required scope")) {
             // Valid, but it lacks read:user, so there is no way to see whose it is or to list its scopes.
-            return Inspection.live(Optional.empty(), Optional.empty(), Optional.empty());
+            return new Inspection(Liveness.LIVE, Optional.empty(), Optional.empty(), Optional.empty(),
+                    "the token lacks the read:user scope, which " + name + " needs to show whose token it is and "
+                            + "which scopes it has");
         }
         if (r.status() != 200) {
             return Inspection.unknown(name + " answered " + r.status());
@@ -148,6 +161,11 @@ abstract class GiteaFamilySource implements CredentialSource {
                 if (login != null && !login.toString().isBlank()) {
                     scopes = introspectScopes(value, login.toString(), settings);
                 }
+            }
+            if (introspectsScopes() && scopes.isEmpty()) {
+                return new Inspection(Liveness.LIVE, scopes, Optional.empty(), subject,
+                        name + " did not list the token's scopes (an older " + name + ", or two tokens share the "
+                                + "same last eight characters)");
             }
             return Inspection.live(scopes, Optional.empty(), subject);
         } catch (IOException | RuntimeException e) {

@@ -5,6 +5,7 @@ import {
   Badge,
   Burger,
   Center,
+  Collapse,
   Divider,
   Group,
   Loader,
@@ -13,32 +14,17 @@ import {
   Stack,
   Text,
   Title,
+  UnstyledButton,
 } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
-import {
-  IconArrowsExchange,
-  IconBell,
-  IconChecklist,
-  IconBuildingSkyscraper,
-  IconAlertTriangle,
-  IconCertificate,
-  IconRobot,
-  IconHistory,
-  IconKey,
-  IconListDetails,
-  IconLock,
-  IconLogout,
-  IconPlug,
-  IconSettings,
-  IconUserPlus,
-  IconUsers,
-} from '@tabler/icons-react';
-import { useState, type ReactNode } from 'react';
+import { useDisclosure, useLocalStorage } from '@mantine/hooks';
+import { IconChevronDown, IconChevronRight, IconExternalLink, IconHelp, IconLogout } from '@tabler/icons-react';
+import { useState } from 'react';
 import { Link, Outlet, useLocation, useSearchParams } from 'react-router';
 import { ApiError } from '../api/client';
 import { useOrgContext } from '../api/hooks';
 import { AdminNotices } from '../components/AdminNotices';
 import { SignInPage } from './SignInPage';
+import { DOCS_URL, docUrl, isActive, navSections, type NavPage, type NavSection } from './navigation';
 import { OrgStateContext, useOrg } from './OrgContext';
 
 /**
@@ -108,130 +94,7 @@ function Shell() {
         </AppShell.Section>
 
         <AppShell.Section grow component={ScrollArea}>
-          <Stack gap={2}>
-            <NavItem to={link('')} end icon={<IconKey size={18} />} label="Credentials" onNavigate={close} />
-            <NavItem
-              to={link('/tokens')}
-              icon={<IconArrowsExchange size={18} />}
-              label="Exchange tokens"
-              onNavigate={close}
-            />
-          </Stack>
-          {ctx.admin && (
-            <>
-              <Text size="xs" fw={600} c="dimmed" tt="uppercase" mt="lg" mb={4} px="sm">
-                Admin
-              </Text>
-              <Stack gap={2}>
-                <NavGroup
-                  label="Identities"
-                  icon={<IconRobot size={18} />}
-                  childPaths={['/admin/identities', '/admin/issuers']}
-                >
-                  <NavItem
-                    to={link('/admin/identities', null)}
-                    icon={<IconRobot size={18} />}
-                    label="Identities"
-                    onNavigate={close}
-                  />
-                  <NavItem
-                    to={link('/admin/issuers', null)}
-                    icon={<IconCertificate size={18} />}
-                    label="Issuers"
-                    onNavigate={close}
-                  />
-                </NavGroup>
-                <NavGroup label="Secrets" icon={<IconLock size={18} />} childPaths={['/admin/specs', '/admin/sources']}>
-                  <NavItem
-                    to={link('/admin/specs', null)}
-                    icon={<IconListDetails size={18} />}
-                    label="Specs"
-                    onNavigate={close}
-                  />
-                  <NavItem
-                    to={link('/admin/sources', null)}
-                    icon={<IconPlug size={18} />}
-                    label="Sources"
-                    onNavigate={close}
-                  />
-                </NavGroup>
-                <NavItem
-                  to={link('/admin/users', null)}
-                  icon={<IconUsers size={18} />}
-                  label="Users"
-                  onNavigate={close}
-                />
-                <NavItem
-                  to={link('/admin/access-reviews', null)}
-                  icon={<IconChecklist size={18} />}
-                  label="Access reviews"
-                  onNavigate={close}
-                />
-                <NavGroup label="Settings" icon={<IconSettings size={18} />} childPaths={['/admin/settings']}>
-                  <NavItem
-                    to={link('/admin/settings/general', null)}
-                    icon={<IconBuildingSkyscraper size={18} />}
-                    label="General"
-                    onNavigate={close}
-                  />
-                  <NavItem
-                    to={link('/admin/settings/admins', null)}
-                    icon={<IconUsers size={18} />}
-                    label="Admins"
-                    onNavigate={close}
-                  />
-                  <NavItem
-                    to={link('/admin/settings/secret-store', null)}
-                    icon={<IconLock size={18} />}
-                    label="Secret store"
-                    onNavigate={close}
-                  />
-                  <NavItem
-                    to={link('/admin/settings/tokens', null)}
-                    icon={<IconArrowsExchange size={18} />}
-                    label="Exchange tokens"
-                    onNavigate={close}
-                  />
-                  <NavItem
-                    to={link('/admin/settings/provisioning', null)}
-                    icon={<IconUserPlus size={18} />}
-                    label="Provisioning"
-                    onNavigate={close}
-                  />
-                  <NavItem
-                    to={link('/admin/settings/api-keys', null)}
-                    icon={<IconKey size={18} />}
-                    label="API keys"
-                    onNavigate={close}
-                  />
-                  <NavItem
-                    to={link('/admin/settings/notifications', null)}
-                    icon={<IconBell size={18} />}
-                    label="Notifications"
-                    onNavigate={close}
-                  />
-                  <NavItem
-                    to={link('/admin/settings/audit', null)}
-                    icon={<IconHistory size={18} />}
-                    label="Audit"
-                    onNavigate={close}
-                  />
-                </NavGroup>
-                <NavItem
-                  to={link('/admin/leaks', null)}
-                  icon={<IconAlertTriangle size={18} />}
-                  label="Leaks"
-                  onNavigate={close}
-                />
-                <NavItem
-                  to={link('/admin/audit', null)}
-                  icon={<IconHistory size={18} />}
-                  label="Audit"
-                  onNavigate={close}
-                />
-              </Stack>
-            </>
-          )}
+          <NavSections admin={ctx.admin} onNavigate={close} />
         </AppShell.Section>
 
         <AppShell.Section>
@@ -265,6 +128,7 @@ function Shell() {
             </Anchor>
           </Alert>
         )}
+        <HelpLink />
         <AdminNotices />
         <Outlet />
       </AppShell.Main>
@@ -277,7 +141,7 @@ function AboutLine({ version, sourceUrl }: { version: string; sourceUrl: string 
   return (
     <Text size="xs" c="dimmed" px="sm" mt={4} title="Credvane, by Commitwise">
       Credvane {/^\d/.test(version) ? `v${version}` : version} ·{' '}
-      <Anchor href="https://credvane.dev/docs" target="_blank" rel="noreferrer" size="xs" c="dimmed">
+      <Anchor href={DOCS_URL} target="_blank" rel="noreferrer" size="xs" c="dimmed">
         Docs
       </Anchor>{' '}
       ·{' '}
@@ -288,53 +152,129 @@ function AboutLine({ version, sourceUrl }: { version: string; sourceUrl: string 
   );
 }
 
-function NavItem({
-  to,
-  label,
-  icon,
-  end,
-  onNavigate,
-}: {
-  to: string;
-  label: string;
-  icon: ReactNode;
-  end?: boolean;
-  onNavigate: () => void;
-}) {
-  const { pathname } = useLocation();
-  const path = to.split('?')[0] ?? to;
-  const active = end ? pathname === path : pathname === path || pathname.startsWith(`${path}/`);
-  return <NavLink component={Link} to={to} label={label} leftSection={icon} active={active} onClick={onNavigate} />;
-}
+/** Where the sidebar remembers which sections a person collapsed, by title. */
+export const COLLAPSED_KEY = 'credvane.nav.collapsed';
 
 /**
- * A collapsing nav section whose children are sub-pages. It starts open when one of its pages is active, and opens
- * itself whenever navigation lands inside it, while still letting a person collapse it by hand.
+ * The sidebar's sections. Each titled section collapses with its heading; the choice is remembered in the browser. The
+ * section holding the current page is opened whenever navigation lands in it, so the current page is never hidden by
+ * a choice made earlier.
  */
-function NavGroup({
-  label,
-  icon,
-  childPaths,
-  children,
-}: {
-  label: string;
-  icon: ReactNode;
-  childPaths: string[];
-  children: ReactNode;
-}) {
+function NavSections({ admin, onNavigate }: { admin: boolean; onNavigate: () => void }) {
   const { pathname } = useLocation();
-  const active = childPaths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-  const [opened, setOpened] = useState(active);
-  // Open the group when navigation moves into it (adjusting state to a changed prop during render, not in an effect).
-  const [wasActive, setWasActive] = useState(active);
-  if (active !== wasActive) {
-    setWasActive(active);
-    if (active) setOpened(true);
+  const [collapsed, setCollapsed] = useLocalStorage<string[]>({
+    key: COLLAPSED_KEY,
+    defaultValue: [],
+    getInitialValueInEffect: false,
+  });
+  const sections = navSections.filter((section) => !section.admin || admin);
+  const current = sections.find((s) => s.pages.some((p) => isActive(p, pathname)))?.title;
+  // Open the current page's section when navigation moves into it (adjusting state during render, not in an effect).
+  const [openedFor, setOpenedFor] = useState<string | null>(null);
+  if (pathname !== openedFor) {
+    setOpenedFor(pathname);
+    if (current && collapsed.includes(current)) {
+      setCollapsed(collapsed.filter((t) => t !== current));
+    }
   }
+  const toggle = (title: string) =>
+    setCollapsed((was) => (was.includes(title) ? was.filter((t) => t !== title) : [...was, title]));
+
+  return sections.map((section) => (
+    <NavSectionBlock
+      key={section.title ?? 'mine'}
+      section={section}
+      opened={!section.title || !collapsed.includes(section.title)}
+      onToggle={() => section.title && toggle(section.title)}
+      onNavigate={onNavigate}
+    />
+  ));
+}
+
+function NavSectionBlock({
+  section,
+  opened,
+  onToggle,
+  onNavigate,
+}: {
+  section: NavSection;
+  opened: boolean;
+  onToggle: () => void;
+  onNavigate: () => void;
+}) {
+  const pages = (
+    <Stack gap={2}>
+      {section.pages.map((page) => (
+        <NavItem key={page.path} page={page} onNavigate={onNavigate} />
+      ))}
+    </Stack>
+  );
+  if (!section.title) {
+    return pages;
+  }
+  const id = `nav-${section.title.toLowerCase().replace(/[^a-z]+/g, '-')}`;
+  const Chevron = opened ? IconChevronDown : IconChevronRight;
   return (
-    <NavLink label={label} leftSection={icon} childrenOffset={28} opened={opened} onChange={setOpened}>
-      {children}
-    </NavLink>
+    <div>
+      <UnstyledButton
+        onClick={onToggle}
+        aria-expanded={opened}
+        aria-controls={id}
+        w="100%"
+        mt="lg"
+        mb={4}
+        px="sm"
+        py={2}
+      >
+        <Group justify="space-between" wrap="nowrap">
+          <Text size="xs" fw={600} c="dimmed" tt="uppercase">
+            {section.title}
+          </Text>
+          <Chevron size={14} color="var(--mantine-color-dimmed)" aria-hidden />
+        </Group>
+      </UnstyledButton>
+      <Collapse expanded={opened} id={id}>
+        {pages}
+      </Collapse>
+    </div>
+  );
+}
+
+function NavItem({ page, onNavigate }: { page: NavPage; onNavigate: () => void }) {
+  const { link } = useOrg();
+  const { pathname } = useLocation();
+  return (
+    <NavLink
+      component={Link}
+      to={link(page.path === '/' ? '' : page.path, page.keepAs ? undefined : null)}
+      label={page.label}
+      leftSection={page.icon}
+      active={isActive(page, pathname)}
+      onClick={onNavigate}
+    />
+  );
+}
+
+/** Top right of every page: opens the page's own help on the docs site, in a new tab. */
+function HelpLink() {
+  const { pathname } = useLocation();
+  return (
+    <Group justify="flex-end" mb={4}>
+      <Anchor
+        href={docUrl(pathname)}
+        target="_blank"
+        rel="noreferrer"
+        size="sm"
+        c="dimmed"
+        aria-label="Help for this page (opens the docs in a new tab)"
+      >
+        <Group gap={4} wrap="nowrap">
+          <IconHelp size={16} />
+          Help
+          <IconExternalLink size={12} />
+        </Group>
+      </Anchor>
+    </Group>
   );
 }
 

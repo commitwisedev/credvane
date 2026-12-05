@@ -59,7 +59,7 @@ const ISSUER_FAMILIES: {
 ];
 
 /**
- * Add an OIDC issuer to the organization's catalog (Admin → Identities → Issuers, and inline from the trust forms).
+ * Add an OIDC issuer to the organization's catalog (People and workloads → Issuers, and inline from the trust forms).
  * Every family needs an instance address or issuer URL; Credvane derives the real issuer URL from it. {@code onDone}
  * receives the created issuer so a caller can select it.
  */

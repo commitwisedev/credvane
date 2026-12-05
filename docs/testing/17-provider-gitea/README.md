@@ -34,16 +34,16 @@ Terraform creates the tokens with the scopes you want for two users, in the Gite
    | `alice_repo_only` | alice | `read:repository` | valid, but its account cannot be read |
    | `bob` | bob | `all` | another account |
 
-4. **Admin → Providers → Gitea → Configure**: Base URL `http://localhost:3000` (`http` and a local address are allowed
+4. **Secrets → Sources → Gitea → Configure**: Base URL `http://localhost:3000` (`http` and a local address are allowed
    because the dev environment sets `credvane.providers.allow-private-hosts`).
-5. **Admin → Specs → Add a spec**: name `Gitea token`, provider Gitea, instructions "Create a token with only
+5. **Secrets → Specs → Add a spec**: name `Gitea token`, provider Gitea, instructions "Create a token with only
    `read:repository`". Key: `gitea-token`. Add a second spec `Gitea other` the same way.
 
 ## Steps
 
 As the Keycloak user `alice@example.com` (a Credvane person, not the Gitea user), on **Credentials**:
 
-1. **The spec has no scopes.** Open the spec form (**Admin → Specs**, Gitea).
+1. **The spec has no scopes.** Open the spec form (**Secrets → Specs**, Gitea).
    **Expect:** no scope picker and no "Accept credentials the provider cannot verify" switch: Gitea cannot report either,
    and the spec always accepts attested credentials.
 2. **A good token.** Add `alice_full` for **Gitea token**. **Expect:** **Active**, **attested** (not verified), no
@@ -53,7 +53,7 @@ As the Keycloak user `alice@example.com` (a Credvane person, not the Gitea user)
    curl -s -H "Authorization: token $ALICE_FULL" http://localhost:3000/api/v1/user | jq '{id, login}'
    ```
 
-3. **Reveal and audit.** Reveal the credential; **Admin → Audit** records it.
+3. **Reveal and audit.** Reveal the credential; **Audit and discovery → Audit log** records it.
 4. **A token without `read:user`.** Add `alice_repo_only` for **Gitea other**.
    **Expect:** **Active**, attested, **no account** shown. Check:
 

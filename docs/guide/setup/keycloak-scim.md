@@ -24,7 +24,7 @@ one that can reach it. For production, either; the Shebang Labs one is the more 
 
 ## Before you start
 
-In Credvane: **Admin → Settings → Provisioning (SCIM) → Generate token**. Note the **SCIM base URL**
+In Credvane: **People and workloads → Provisioning (SCIM) → Generate token**. Note the **SCIM base URL**
 (`https://<credvane>/scim/v2`) and the token (shown once). See [SCIM provisioning](scim.md).
 
 Credvane identifies people by email, so every Keycloak user who should be provisioned needs an email address.
@@ -102,7 +102,8 @@ Credvane identifies people by email, so every Keycloak user who should be provis
 ## Check it works
 
 1. In Keycloak, create a test user with an email (in the filter group, for option B).
-2. In Credvane, **Admin → Users** shows them; **Admin → Audit** shows the change by **Identity provider (SCIM)**.
+2. In Credvane, **People and workloads → Users** shows them; **Audit and discovery → Audit log** shows the change by
+   **Identity provider (SCIM)**.
 3. Add a throwaway credential as that user in Credvane.
 4. Deprovision them in Keycloak: delete them, or disable them (check whether your extension treats disabling as
    deprovisioning; it may only send an update).

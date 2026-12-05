@@ -27,7 +27,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * What admins manage on Settings → Notifications (the email server, the email channels, recent emails) and the admin
+ * What admins manage on Site settings → Notifications (the email server, the email channels, recent emails) and the admin
  * notices shown as a banner. Every method requires an admin, except {@link #openNoticeCount}, which the page layout
  * calls for anyone and which counts only for admins.
  */
@@ -174,7 +174,7 @@ public class NotificationService {
             mail.send(config, password, new MailSender.Mail(config.fromAddress(), config.fromName(), recipient,
                     Notifier.subject(admin.org(), "Test email"),
                     "This is a test email from Credvane, sent by " + admin.user().name()
-                            + " from Settings → Notifications.\n\nIf you can read it, email works.\n"));
+                            + " from Site settings → Notifications.\n\nIf you can read it, email works.\n"));
             return new TestResult(true, "Sent to " + recipient + ".");
         } catch (MailSender.MailException e) {
             return new TestResult(false, e.getMessage());

@@ -320,7 +320,7 @@ line. `run` exits with the program's own code. Messages never contain a value or
 | `Credvane did not accept the token` | The exchange token is unknown, expired or revoked, or your account is deactivated (`401`) | Create a new token and log in again |
 | `this token may not read "x"` | The spec is not one of the token's specs, or no spec has that key (`403`) | Check the key with `credvane ls`; create a token that includes it |
 | `no active credential for "x"` | There is no active credential for the spec (`404`) | Add or fix it on the **Credentials** page |
-| `Credvane did not trust the OIDC token` | The issuer is not configured, or the token is expired or badly signed (`401`) | Check the issuer under **Admin → Identities → Issuers** |
+| `Credvane did not trust the OIDC token` | The issuer is not configured, or the token is expired or badly signed (`401`) | Check the issuer under **People and workloads → Issuers** |
 | `no trust policy lets this token read "x"` | No policy matches the token's audience and claims, or it does not cover the spec (`403`) | Compare the claims shown with the policy |
 | `several trust policies match` | (`409`) | Pass `--policy NAME` |
 | `this job has no OIDC token` | The job may not request one, or it is a pull request from a fork | Add `permissions: id-token: write` |

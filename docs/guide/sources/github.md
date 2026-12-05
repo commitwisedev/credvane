@@ -7,7 +7,7 @@ check them exactly, read the token's expiry, and record which GitHub account it 
 
 ## Configure the source
 
-**Admin → Sources → GitHub → Configure**
+**Secrets → Sources → GitHub → Configure**
 
 | Field | Value |
 |---|---|
@@ -20,7 +20,7 @@ For GitHub Enterprise, Credvane links people to `https://<your-host>/settings/to
 
 ## Define a spec
 
-**Admin → Specs → Add spec**, source **GitHub**.
+**Secrets → Specs → Add spec**, source **GitHub**.
 
 - **Scopes**: pick the classic token scopes the credential must have, for example `read:packages` or `repo:status`.
   The list is GitHub's own scopes, grouped the way GitHub nests them: a broader scope (such as `repo`) includes the

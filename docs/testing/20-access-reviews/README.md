@@ -15,7 +15,7 @@ credentials page, and that the deadline revokes or flags what nobody answered fo
 
 ## Steps
 
-1. **Start, flagging.** As admin, **Admin → Access reviews → Start a review**: name `Flag test`, all credentials,
+1. **Start, flagging.** As admin, **Audit and discovery → Access reviews → Start a review**: name `Flag test`, all credentials,
    deadline tomorrow, **Flagged**.
    **Expect:** the form says 3 credentials held by 3 owners, 1 of them an identity's. After starting, the review's page
    lists alice, bob and deployer, none answered; the admin sees a notice; alice and bob get an email (with Mailpit).

@@ -16,9 +16,9 @@ No cloud is needed: a spec backed by the WireMock stand-in is enough, and the tr
 
 ## Steps
 
-1. **One place for identities.** **Admin → Identities** (the old **Workloads** link is gone; open `/admin/workloads` in
-   the address bar). **Expect:** the Identities page, empty or listing what you have ("No identities yet" with an
-   explanation when empty). The old address redirects here.
+1. **One place for identities.** **People and workloads → Identities** (the old **Workloads** link is gone; open
+   `/admin/workloads` in the address bar). **Expect:** the Identities page, empty or listing what you have ("No
+   identities yet" with an explanation when empty). The old address redirects here.
 2. **The guided flow.** **New identity**: name `api-deploy`, may read **Local API**, **Next**. Choose **GitHub
    Actions**, repository `example-org/api` (branch `main` is the default). **Create identity**. **Expect:** "api-deploy
    created", the first trust policy in place, a **snippet** to paste (a GitHub Actions workflow reading
@@ -36,7 +36,7 @@ No cloud is needed: a spec backed by the WireMock stand-in is enough, and the tr
 6. **Another way to authenticate as it.** **Add trust policy**: name `api-web`, claims `repository=example-org/web`, May
    read Local API, Maximum token age `10`. There is no **Acts as** field: the identity is fixed. **Expect:** both
    policies are listed; `api-web` shows "10 min".
-7. **A policy for a spec it holds nothing for.** Define a second spec `Other API` on the same provider (**Admin →
+7. **A policy for a spec it holds nothing for.** Define a second spec `Other API` on the same provider (**Secrets →
    Specs**) and add it to `api-web`'s **May read** (**Edit**). **Expect:** a warning: "Trust policy api-web may read
    Other API, but api-deploy holds no active credential for it..." Remove it again.
 8. **A credential nobody can read.** **Disable** both policies (Edit → Enabled off). **Expect:** a warning: "Nothing can
@@ -48,11 +48,11 @@ No cloud is needed: a spec backed by the WireMock stand-in is enough, and the tr
    how; or read with the exchange token: `curl -s -H "Authorization: Bearer $TOKEN"
    http://localhost:9091/api/v1/credentials/local-api`). Open **Used by**. **Expect:** Local API with `billing` through
    "exchange token" and each trust policy through "workload identity" (ACTIVE, no expiry), with their reads.
-10. **People are not identities.** Open **Admin → Users**.
+10. **People are not identities.** Open **People and workloads → Users**.
     **Expect:** only people (admin and alice). `api-deploy` is not listed, and there is no "synthetic user" anywhere in the
     menu. The Add button says **Add a person**.
 11. **Rename.** On `api-deploy`'s page, **Rename** to `api-prod`.
-    **Expect:** the title and the list show the new name; **Admin → Audit** records `USER_RENAMED`.
+    **Expect:** the title and the list show the new name; **Audit and discovery → Audit log** records `USER_RENAMED`.
 12. **Names are unique.** Create another identity `other` (guided flow, "Nothing yet" for trust), then rename it to
     `API-PROD`. **Expect:** refused: "An identity named API-PROD already exists." (names are compared without case).
     Creating a second identity called `api-prod` is refused the same way.
@@ -93,8 +93,8 @@ No cloud is needed: a spec backed by the WireMock stand-in is enough, and the tr
 19. **Credvane's own accounts are not identities.** After running [13-scim](../13-scim/README.md), look at **Users** and
     **Identities**.
     **Expect:** "Identity provider (SCIM)" is in neither list (it is an internal account, shown in the audit log as the actor).
-20. **Audit.** **Admin → Audit**. **Expect:** `IDENTITY_CREATED`, `TRUST_POLICY_CREATED`/`UPDATED`, `USER_RENAMED` and
-    `USER_STATUS_CHANGED` for what you did, each with who did it.
+20. **Audit.** **Audit and discovery → Audit log**. **Expect:** `IDENTITY_CREATED`, `TRUST_POLICY_CREATED`/`UPDATED`,
+    `USER_RENAMED` and `USER_STATUS_CHANGED` for what you did, each with who did it.
 21. **Only admins.** As alice (not an admin) open `/admin/identities`.
     **Expect:** the admins-only page, and in the console `fetch('/api/admin/identities').then(r => r.status)` is `403`.
 

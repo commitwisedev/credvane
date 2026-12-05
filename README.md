@@ -53,7 +53,7 @@ Quick start for development:
 mise install
 docker compose -f docs/dev/docker-compose.deps.yaml up -d postgres openbao keycloak
 CREDVANE_SETUP_ADMIN_EMAIL=you@example.com mise run keycloak-setup   # realm, client, admin; writes .env.local
-cd server && MICRONAUT_ENVIRONMENTS=dev mise exec -- ./gradlew run
+cd server && mise exec -- ./gradlew run
 ```
 
 Then open <http://localhost:9091> and sign in with the user and password the setup printed. Details are in

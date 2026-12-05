@@ -21,6 +21,9 @@ public interface CredentialRepository extends CrudRepository<Credential, UUID> {
 
     List<Credential> findByUserId(UUID userId);
 
+    List<Credential> findByOrganizationIdAndSourceSubjectAndStateIn(UUID organizationId, String sourceSubject,
+                                                                   java.util.Collection<CredentialState> states);
+
     List<Credential> findByOrganizationIdAndValueFingerprint(UUID organizationId, String valueFingerprint);
 
     /** All of a person's values for one spec. */

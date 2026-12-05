@@ -26,8 +26,8 @@ workload ──(Keycloak token as the bearer)──► GET /api/v1/credentials/<
    `http://localhost:9091`, `"team": "payments"` and `"env": "prod"`. (A terraform apply that fails to log in means
    Keycloak's admin user or URL differ: see `variables.tf`.)
 3. In Credvane, as admin:
-   - **Admin → Identities → New identity**, name `ci-api`, may read **Local API**. On the next step choose **Another OIDC
-     issuer**:
+   - **People and workloads → Identities → New identity**, name `ci-api`, may read **Local API**. On the next step
+     choose **Another OIDC issuer**:
 
      | Field | Value |
      |---|---|
@@ -74,7 +74,7 @@ workload ──(Keycloak token as the bearer)──► GET /api/v1/credentials/<
    **Expect:** the list, `9 chars`, `::add-mask::good-ci-1` on stderr with a `LOCAL_API<<…` block in `/tmp/ghenv`, and
    for `other-api` exit 1 with "no trust policy lets this token read" followed by the token's `iss`, `aud`, `team` and
    `env` (never the token itself).
-3. **It is audited.** **Admin → Audit**.
+3. **It is audited.** **Audit and discovery → Audit log**.
    **Expect:** `CREDENTIAL_READ` for each read, application `workload: payments-keycloak`, subject `ci-api`. There is no
    `WORKLOAD_TOKEN_ISSUED`: nothing is issued.
 4. **It shows up as a dependent.** the `ci-api` page, **Used by** tab.

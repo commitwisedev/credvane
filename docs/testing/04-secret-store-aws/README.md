@@ -29,7 +29,7 @@ permissions cover exactly the name prefix.
 
 ## Steps
 
-Open **Admin → Settings → Secret store** and choose **AWS Secrets Manager**.
+Open **Secrets → Secret store** and choose **AWS Secrets Manager**.
 
 1. **Access key.** Region `eu-west-1`, name prefix `credvane-test/`, credentials **access-key** with the key id and secret
    from Terraform. Save.

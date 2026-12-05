@@ -48,6 +48,10 @@ passed is info; a leak lookup that matched is a warning. Streams send it as the 
 
 The catalogue below is checked against the code by a test, so it is complete.
 
+`CREDENTIAL_READ_REFUSED` covers callers Credvane can name. A refusal it cannot pin on anyone (a token value that matches
+no token, a JWT from an issuer nobody configured) is not audited, so a stranger cannot fill the log; it is an INFO line
+in the server log.
+
 | Action | What happened | Severity | Fields in `data` |
 |---|---|---|---|
 | `CREDENTIAL_SUBMITTED` | A value was added for a credential | info | `spec`, `specName` |
@@ -56,6 +60,7 @@ The catalogue below is checked against the code by a test, so it is complete.
 | `CREDENTIAL_REVEALED` | A person was shown a credential's value | notice | — |
 | `CREDENTIAL_DESTINATION_CONFIRMED` | A credential's owner agreed to send it to its source's new address | notice | `source`, `hosts` |
 | `CREDENTIAL_READ` | An application, workload or CLI session read a credential's value | info | `application`, `via` |
+| `CREDENTIAL_READ_REFUSED` | A known caller was refused a credential: a token outside its specs, a revoked or expired token or CLI session, a workload token no trust policy accepts, or a reveal of someone else's value | warning | `application`, `via`, `spec`, `reason` |
 | `CREDENTIAL_REVOKED` | A credential was revoked in Credvane | warning | `sourceRevocation` |
 | `EXCHANGE_TOKEN_CREATED` | An exchange token was created | info | `application`, `expiry` |
 | `EXCHANGE_TOKEN_REVOKED` | An exchange token was revoked | warning | `application` |
@@ -112,8 +117,8 @@ The catalogue below is checked against the code by a test, so it is complete.
 
 ## The Audit page
 
-**Admin → Audit** shows the log newest first, 100 at a time (**Load more** for older), with filters: a date range,
-actions, and a minimum severity. **fields** on a row shows its `data`.
+**Audit and discovery → Audit log** shows the log newest first, 100 at a time (**Load more** for older), with filters: a
+date range, actions, and a minimum severity. **fields** on a row shows its `data`.
 
 ## Exporting
 
@@ -132,7 +137,7 @@ The same is available as `GET /api/admin/audit/export?format=csv|json&from=…&t
 ## Pulling with an API key
 
 A SIEM or compliance tool can pull the log through the versioned API with an admin API key. Create a **read-only** key
-for it: Settings → API keys → Create key → *Read the audit log only* (`audit:read`). Such a key can read the audit log
+for it: Site settings → API keys → Create key → *Read the audit log only* (`audit:read`). Such a key can read the audit log
 and nothing else; every other versioned endpoint refuses it.
 
 ```
@@ -145,7 +150,7 @@ export's.
 
 ## Streaming to a SIEM
 
-Settings → Audit → **Streams** forwards entries as they are written.
+Audit and discovery → Retention and streams → **Streams** forwards entries as they are written.
 
 - **HTTP**: entries are POSTed as JSON lines (`application/x-ndjson`), with a header of your choice (for example
   `Authorization: Splunk <token>` for Splunk's HTTP Event Collector raw endpoint, `/services/collector/raw`), optionally
@@ -180,8 +185,8 @@ How it behaves:
 
 ## Retention
 
-Settings → Audit → **Retention**: keep entries forever (the default), or for a number of days, at least 90 (Credvane
-itself reads the last 30 days, and auditors usually ask for 90 or more).
+Audit and discovery → Retention and streams → **Retention**: keep entries forever (the default), or for a number of
+days, at least 90 (Credvane itself reads the last 30 days, and auditors usually ask for 90 or more).
 
 - Older entries are deleted once a day, in batches, and the deletion is recorded (`AUDIT_PURGED`, with the cutoff and
   the count).

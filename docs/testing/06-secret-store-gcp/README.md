@@ -34,7 +34,7 @@ Like Azure, this backend has only been tried against a stand-in so far: treat an
 
 ## Steps
 
-Open **Admin → Settings → Secret store** and choose **Google Secret Manager**.
+Open **Secrets → Secret store** and choose **Google Secret Manager**.
 
 1. **Service account key.** Project id, secret id prefix `credvane-`, sign in with **service-account-key** and paste the
    contents of `/tmp/credvane-test-key.json`, API endpoint unchanged. Save.

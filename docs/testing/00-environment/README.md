@@ -45,7 +45,7 @@ realm `credvane` → Users → Add user, set a password under Credentials, turn 
 ## Run Credvane
 
 ```
-cd server && MICRONAUT_ENVIRONMENTS=dev mise exec -- ./gradlew run
+cd server && mise exec -- ./gradlew run
 ```
 
 Or `./docs/testing/00-environment/run-credvane.sh`, which also accepts extra settings:

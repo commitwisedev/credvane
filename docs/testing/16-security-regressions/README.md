@@ -13,7 +13,7 @@ cd server && mise exec -- ./gradlew test --tests '*StoreSecurityTest' --tests '*
 - [00-environment](../00-environment/README.md) is running; `admin@example.com` signed in.
 - [09-provider-api-key](../09-provider-api-key/README.md) is set up (provider `local` with `probeUrl` and `revokeUrl`,
   spec `Local API`) and the stubs are loaded.
-- A SCIM token from **Admin → Settings → Provisioning (SCIM)**: `export SCIM_TOKEN=scim_... CREDVANE=http://localhost:9091`.
+- A SCIM token from **People and workloads → Provisioning (SCIM)**: `export SCIM_TOKEN=scim_... CREDVANE=http://localhost:9091`.
 - For the workload steps, [14-workload-identity-keycloak](../14-workload-identity-keycloak/README.md) is set up.
 
 Some steps need Credvane started with a setting changed. The setting goes in front of the usual command, and Credvane
@@ -25,7 +25,7 @@ CREDVANE_SECRET_STORES_AMBIENT_CREDENTIALS=false ./docs/testing/00-environment/r
 
 ## A. Signing in as Credvane itself (findings 01 and 02)
 
-1. **Off when asked.** Start Credvane with `CREDVANE_SECRET_STORES_AMBIENT_CREDENTIALS=false`. In **Admin → Settings →
+1. **Off when asked.** Start Credvane with `CREDVANE_SECRET_STORES_AMBIENT_CREDENTIALS=false`. In **Secrets →
    Secret store** try, one by one, saving: AWS Secrets Manager with credentials **default** (region `eu-west-1`);
    Azure Key Vault with **managed-identity** (vault URL `https://x.vault.azure.net`); Google Secret Manager with
    **metadata** (project `my-project`).
@@ -81,8 +81,8 @@ CREDVANE_SECRET_STORES_AMBIENT_CREDENTIALS=false ./docs/testing/00-environment/r
    curl -s -o /dev/null -w '%{http_code}\n' -X DELETE $CREDVANE/scim/v2/Users/<id> -H "Authorization: Bearer $SCIM_TOKEN"
    ```
 
-   **Expect:** `204` both times; **Admin → Users → retry → Report** shows exactly **one** report. (Before the fix a person
-   who was deactivated without being offboarded never got offboarded.)
+   **Expect:** `204` both times; **People and workloads → Users → retry → Report** shows exactly **one** report. (Before
+   the fix a person who was deactivated without being offboarded never got offboarded.)
 10. **Lookups stay fast.** `./docs/testing/16-security-regressions/scim-load.sh 300`
     **Expect:** each single-person request (by email, by id, create) takes about the same for the first and the last
     person, tens of milliseconds, however many people exist.
@@ -120,7 +120,7 @@ CREDVANE_SECRET_STORES_AMBIENT_CREDENTIALS=false ./docs/testing/00-environment/r
     ./docs/testing/16-security-regressions/counting-issuer.py            # leave running (port 8765)
     ```
 
-    **Admin → Identities → New identity** (name `flood`, may read Local API, **Another OIDC issuer**): Issuer
+    **People and workloads → Identities → New identity** (name `flood`, may read Local API, **Another OIDC issuer**): Issuer
     `http://localhost:8765`, Audience `http://localhost:9091`, claim `team=payments`. Then:
 
     ```
@@ -156,8 +156,8 @@ CREDVANE_SECRET_STORES_AMBIENT_CREDENTIALS=false ./docs/testing/00-environment/r
     **Expect:** the plan uses `audit_credential_read_idx` (with a tiny table Postgres would otherwise prefer a sequential
     scan, which is why `enable_seqscan` is off for the check).
 18. **The pages that use it.** With several exchange tokens and reads ([10](../10-exchange-tokens/README.md)), open
-    **Credentials**, **Admin → Users → Impact** and **Admin → Leaks** for a value held by several credentials.
-    **Expect:** each loads without delay and shows the right reads.
+    **Credentials**, **People and workloads → Users → Impact** and **Audit and discovery → Leaks** for a value held by
+    several credentials. **Expect:** each loads without delay and shows the right reads.
 
 ## G. Caches (finding 07)
 

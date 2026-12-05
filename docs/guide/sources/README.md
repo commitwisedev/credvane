@@ -13,7 +13,7 @@ Each credential spec names one source, and the source decides how Credvane check
 | [Cloudflare](cloudflare.md) | `cloudflare` | The token works and its expiry; its exact permission groups when the token has API Tokens Read (otherwise attested). Cannot revoke at Cloudflare | [cloudflare.md](cloudflare.md) |
 | [API key sources](api-key.md) | `apikey:<key>`, and the original `apikey` | The key works (a probe request succeeds). One source per service, from 25 presets (OpenAI, Datadog, Cloudflare, ...) or your own settings | [api-key.md](api-key.md) |
 
-Admins configure sources on **Admin → Sources** and define specs on **Admin → Specs**.
+Admins configure sources on **Secrets → Sources** and define specs on **Secrets → Specs**.
 
 ## How validation works
 
@@ -40,8 +40,11 @@ Further rules:
   passes, the older values for that spec are revoked as *replaced by a newer value* and deleted. If it fails, nothing
   changes.
 - **One account per source.** All of a person's credentials for one source must belong to the same source
-  account. A token for another spec from a different GitHub user is rejected, so people cannot use a colleague's or a
-  shared token. A new value for the same spec may come from another account: it replaces the old one.
+  account. A token for another spec from a different GitHub user is rejected. A new value for the same spec may come
+  from another account: it replaces the old one.
+- **Two people, one account, is flagged.** The rule above is per person, so a person can still register a token from
+  a colleague's account. When a new credential's account is already held by another owner, admins get a *shared
+  source account* [notice](../tasks/notifications.md). The credential is accepted.
 - **The account must not change.** If a later check reports a different account for the same credential, it becomes
   Degraded.
 
