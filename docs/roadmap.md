@@ -14,7 +14,7 @@ What is built and what is next. Credvane is an early, working product for one or
 | CI integrations | The GitHub Action, the Buildkite plugin and the GitLab template. Tested against stand-ins only, not yet on real runners. |
 | Offboarding and leaks | Who depends on what, revoke at the source, one-action offboarding, SCIM, leak response. |
 | Governance | Notifications, access reviews, the audit log with export, SIEM streaming and retention. |
-| Automation | The versioned admin API and the [Terraform provider](https://github.com/commitwisedev/terraform-provider-credvane). |
+| Automation | The versioned admin API and the [Terraform provider](https://registry.terraform.io/providers/commitwisedev/credvane/latest), on the Terraform Registry with signed releases. |
 | Deployment | The container image (signed, with build provenance and an SBOM), health checks, backup and restore guidance. One instance. |
 
 ## Next
