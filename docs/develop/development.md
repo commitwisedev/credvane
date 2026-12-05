@@ -95,12 +95,14 @@ If you start the app from an IDE instead of through mise, give the run configura
 ## Run the app
 
 ```
-cd server && MICRONAUT_ENVIRONMENTS=dev mise exec -- ./gradlew run
+cd server && mise exec -- ./gradlew run
 ```
 
-Credvane listens on port 9091. The `dev` environment loads `application-dev.yml`: the Keycloak client, open
-management endpoints, Swagger UI at `/swagger-ui`, and `credvane.sources.allow-private-hosts: true` so sources on
-your network can be probed.
+Credvane listens on port 9091. `./gradlew run` uses the `dev` environment unless `MICRONAUT_ENVIRONMENTS` names
+another one (`MICRONAUT_ENVIRONMENTS=prod` runs with the production settings, which then need the database user and
+password). Only the `run` task does this; the tests, the jar and the image do not. The `dev` environment loads
+`application-dev.yml`: the local database login, the Keycloak client, open management endpoints, Swagger UI at
+`/swagger-ui`, and `credvane.sources.allow-private-hosts: true` so sources on your network can be probed.
 
 Useful settings (environment variables):
 

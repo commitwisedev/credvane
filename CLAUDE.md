@@ -30,7 +30,7 @@ Run tools through mise (it installs Java 25, Node 26 and pnpm, and loads `.env.l
 mise install
 docker compose -f docs/dev/docker-compose.deps.yaml up -d postgres openbao keycloak
 CREDVANE_SETUP_ADMIN_EMAIL=you@example.com mise run keycloak-setup   # writes .env.local
-cd server && MICRONAUT_ENVIRONMENTS=dev mise exec -- ./gradlew run    # http://localhost:9091
+cd server && mise exec -- ./gradlew run    # http://localhost:9091, with the dev profile
 
 cd server && mise exec -- ./gradlew test                 # Java and frontend tests (needs Docker: Testcontainers)
 cd server && mise exec -- ./gradlew test -PskipFrontend  # Java only

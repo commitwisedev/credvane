@@ -131,6 +131,16 @@ tasks.named("dockerfile") {
     baseImage = "eclipse-temurin:25-jre"
 }
 
+// `./gradlew run` is for local development, so it uses the dev profile (application-dev.yml) unless
+// MICRONAUT_ENVIRONMENTS names another one (for example `prod`, to run with the production settings). Only this task:
+// the tests, the jar and the image never get the dev profile from here.
+tasks.named("run", JavaExec) {
+    def environments = providers.environmentVariable("MICRONAUT_ENVIRONMENTS").getOrElse("")
+    if (environments.isBlank()) {
+        environment("MICRONAUT_ENVIRONMENTS", "dev")
+    }
+}
+
 
 // https://docs.gradle.org/current/userguide/upgrading_major_version_9.html#test_task_fails_when_no_tests_are_discovered
 tasks.withType(AbstractTestTask).configureEach {
