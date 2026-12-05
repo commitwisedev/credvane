@@ -29,6 +29,9 @@ before you run it:
 gh attestation verify oci://ghcr.io/commitwisedev/credvane:latest -R commitwisedev/credvane
 ```
 
+With cosign, use version 3 or later. The workflow signs with cosign 3, which stores the signature in the newer
+bundle format; cosign 2 answers "no signatures found".
+
 ```bash
 cosign verify ghcr.io/commitwisedev/credvane:latest \
   --certificate-identity-regexp '^https://github\.com/commitwisedev/credvane/\.github/workflows/docker-image\.yaml@' \

@@ -144,33 +144,33 @@ spec is revoked as `replaced by a newer value` and deleted. A new value that fai
 
 ### Who depends on what
 
-Credvane shows which applications depend on each credential: an application depends on a credential for a spec when
-one of its owner's exchange tokens covers the spec, or, for an identity, when one of its trust policies does (a
-workload). Each credential lists those applications with their
-token's state, the last read and the reads in the last 30 days (from the audit log). For a person, admins see the
-whole picture on **Admin → Users → Impact**: every credential, the source accounts, and the applications that would
-stop working without them. Nothing extra is stored; it is computed from tokens and the audit log.
+Credvane shows which applications depend on each credential: an application depends on a credential for a spec when one
+of its owner's exchange tokens covers the spec, or, for an identity, when one of its trust policies does (a workload).
+Each credential lists those applications with their token's state, the last read and the reads in the last 30 days (from
+the audit log). For a person, admins see the whole picture on **People and workloads → Users → Impact**: every
+credential, the source accounts, and the applications that would stop working without them. Nothing extra is stored; it
+is computed from tokens and the audit log.
 
 ### Offboarding
 
-**Admin → Users → Offboard** (people only; identities are deactivated instead): the impact is recorded, the
+**People and workloads → Users → Offboard** (people only; identities are deactivated instead): the impact is recorded, the
 person is deactivated (sign-in and exchange tokens stop), their exchange tokens are revoked, their credentials are
 revoked in Credvane and at the source where possible, and a report is kept (`offboarding` table, audit
 `USER_OFFBOARDED`). The report lists credentials to revoke at the source by hand and the applications that need a
 new owner. See [Offboarding](../guide/tasks/offboarding.md).
 
-**Workload identity** (Admin → Identities): trust policies let a workload read credentials by presenting its own OIDC
-token (GitHub Actions, GitLab CI, Kubernetes, cloud workload identity) as the bearer on `GET /api/v1/credentials/...`,
-acting as an identity, so no secret is stored with it and nothing is issued: the token is verified on every call. A
-policy needs at least one specific claim, and may set a maximum token age. See [Workload
+**Workload identity** (People and workloads → Identities): trust policies let a workload read credentials by presenting
+its own OIDC token (GitHub Actions, GitLab CI, Kubernetes, cloud workload identity) as the bearer on `GET
+/api/v1/credentials/...`, acting as an identity, so no secret is stored with it and nothing is issued: the token is
+verified on every call. A policy needs at least one specific claim, and may set a maximum token age. See [Workload
 identity](../guide/tasks/workload-identity.md).
 
-**Admin → Leaks** traces a leaked value to its credential (in any state) or exchange token, with owner, source
+**Audit and discovery → Leaks** traces a leaked value to its credential (in any state) or exchange token, with owner, source
 account and readers, and revokes it. Credentials carry a keyed fingerprint of their value (HMAC-SHA256, key in
 Credvane's own secret store), kept after the value is deleted; the pasted value is not stored. See
 [Responding to a leak](../guide/tasks/leaks.md).
 
-Identity sources provision people over SCIM 2.0 (`/scim/v2`, bearer token from Settings → Provisioning).
+Identity sources provision people over SCIM 2.0 (`/scim/v2`, bearer token from People and workloads → Provisioning).
 Deactivating or deleting someone there offboards them here; see [SCIM provisioning](../guide/setup/scim.md).
 
 ### ExchangeToken
@@ -252,7 +252,7 @@ capabilities up front so the core never calls an operation an adapter does not s
    tokens need the owner's password to delete). Replaced values are revoked at the source too unless the spec turns that
    off. If the source cannot be revoked, record that; for an offboarding, the admins' notification lists what to revoke
    by hand (see [notifications](../guide/tasks/notifications.md)). Offboarding a person runs this for all their
-   credentials (Admin → Users → Offboard).
+   credentials (People and workloads → Users → Offboard).
 3. **Exchange token format:** custom, whatever supports the use case. No standard is followed if it gets in the way.
 4. **Identities:** any organization admin can manage any identity, including reading and setting its
    credential values and creating its exchange tokens. Because no single admin owns an identity, deactivating an

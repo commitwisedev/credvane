@@ -5,7 +5,7 @@ an admin group that Credvane maps to its administrators. Any OIDC provider works
 local development stack runs.
 
 Credvane talks to one realm and one client. Everyone who can sign in to that client can use Credvane, unless an email
-domain is set on **Admin → Settings → General**.
+domain is set on **Site settings → General**.
 
 **Shortcut for local development:** `mise run keycloak-setup` does steps 1 to 6 for you (see
 [development](../../develop/development.md#keycloak)). The steps below are what it does, for setting it up by hand.
@@ -80,7 +80,7 @@ Check it: **Client scopes** tab → **Evaluate** → pick a user → **Generated
    `credvane-admins`.
 
 `credvane-admins` is Credvane's default admin group. To use a different name, set `CREDVANE_ADMIN_GROUPS` (comma
-separated) when starting Credvane, or add the group on **Admin → Settings → Admins** once you are an admin.
+separated) when starting Credvane, or add the group on **People and workloads → Admins** once you are an admin.
 
 ### Using a realm role instead of a group
 
@@ -124,9 +124,9 @@ Restart Credvane, open `<credvane>/` and sign in. Use the same host name as in t
 Someone is an admin when any of these is true:
 
 - their token's `groups`, `roles` or `realm_access.roles` contains a group from `CREDVANE_ADMIN_GROUPS`;
-- it contains a group added on **Admin → Settings → Admins**;
+- it contains a group added on **People and workloads → Admins**;
 - their email is in `CREDVANE_ADMINS`;
-- they were made admin on **Admin → Settings → Admins** or **Admin → Users**.
+- they were made admin on **People and workloads → Admins** or **People and workloads → Users**.
 
 Groups and emails from configuration are checked on every request and never stored, so the first person to sign in
 from the admin group is an admin, and changing the configuration always restores admin access.
@@ -136,7 +136,7 @@ from the admin group is an admin, and changing the configuration always restores
 | Symptom | Check |
 |---|---|
 | Keycloak says `Invalid parameter: redirect_uri` | **Valid redirect URIs** must be exactly `<credvane>/oauth/callback/keycloak`, with the host you used in the browser. |
-| Signed in, but no **Admin** section | Evaluate the ID token (step 3) and look for `groups`. If it is missing, the mapper is not on the ID token. If it is there, compare the name with **Admin → Settings → Admins** and `CREDVANE_ADMIN_GROUPS`. As a way in, start Credvane with `CREDVANE_ADMINS=<your email>`. |
+| Signed in, but no admin sections (**Secrets**, **People and workloads**, ...) | Evaluate the ID token (step 3) and look for `groups`. If it is missing, the mapper is not on the ID token. If it is there, compare the name with **People and workloads → Admins** and `CREDVANE_ADMIN_GROUPS`. As a way in, start Credvane with `CREDVANE_ADMINS=<your email>`. |
 | `the identity provider did not supply a verified email address` | The user has no email in Keycloak, the `email` scope is not on the client, or **Email verified** is off for the user (step 5). Credvane requires `email_verified` by default; turn it on, or set `CREDVANE_REQUIRE_VERIFIED_EMAIL=false` for a provider that cannot send the claim. |
 | After switching realms, still signed in as the old user | Open `<credvane>/oauth/logout` or clear the site's cookies, then sign in again. |
 | Logging out shows a Keycloak error | Add `<credvane>/*` to **Valid post logout redirect URIs**. |

@@ -25,7 +25,7 @@ Prepare alice's footprint:
 
 1. **Credentials page.** As alice open **Credentials**.
    **Expect:** Local API shows `billing-job` (3 reads) and `reporting` (1 read), with last-read times.
-2. **Impact.** As admin open **Admin → Users**, alice's row → **Impact**.
+2. **Impact.** As admin open **People and workloads → Users**, alice's row → **Impact**.
    **Expect:** the credential, with the provider account, and both applications (marked active), with their reads.
    It also lists the number of active tokens (2).
 3. **A revoked token drops out.** Revoke `reporting` as alice, then look at Impact again.
@@ -49,8 +49,8 @@ Prepare alice's footprint:
    - Alice signs in again (or reloads): **Expect:** refused or sent to a "deactivated" page.
    - `curl -si -H "Authorization: Bearer $BILLING" http://localhost:9091/api/v1/credentials/local-api | head -1`
      **Expect:** `401`.
-9. **Audit.** **Admin → Audit** **Expect:** `USER_OFFBOARDED` with counts ("1 credentials, 2 tokens, 2 application
-   dependencies, 0 to revoke at the provider by hand").
+9. **Audit.** **Audit and discovery → Audit log** **Expect:** `USER_OFFBOARDED` with counts ("1 credentials, 2 tokens, 2
+   application dependencies, 0 to revoke at the provider by hand").
 10. **A provider that cannot revoke.** Create a second spec on an API key provider with **no** `revokeUrl` (add a
     provider `norevoke` with only `probeUrl=http://localhost:8089/v1/me`). Offboard another person, `carol@example.com`
     (create in Keycloak), who holds a `good-` credential for it.

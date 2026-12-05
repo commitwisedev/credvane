@@ -56,7 +56,7 @@ unset CREDVANE_TOKEN CREDVANE_URL
 10. **No active credential.** Create a second token for both specs, revoke alice's Other API credential, then
     `CREDVANE_TOKEN=<that token> credvane run --all -- env | grep -E 'LOCAL_API|OTHER_API'`.
     **Expect:** only `LOCAL_API=good-alice-1`; stderr says "skipping other-api: no active credential".
-11. **Audited.** As admin open **Admin → Audit**.
+11. **Audited.** As admin open **Audit and discovery → Audit log**.
     **Expect:** `CREDENTIAL_READ` entries for steps 4–6 under application `laptop-cli` and alice; on alice's
     **Credentials** page, Local API is used by `laptop-cli`.
 12. **Plain HTTP elsewhere is refused.** `CREDVANE_TOKEN=cst_x credvane ls --url http://credvane.example.com`.

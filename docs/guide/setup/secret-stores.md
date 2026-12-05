@@ -8,8 +8,8 @@ Credvane never keeps secret values in its database; it writes them to a **secret
 | | The organization's store | Credvane's own (platform) store |
 |---|---|---|
 | **Holds** | The organization's **credential values**. | **Credvane's own secrets**: the value-fingerprint key and the credentials the organization hands over for *its* store — plus the credential values, when the organization uses "Credvane's platform store" (under `orgs/<id>/`). |
-| **How many** | One, chosen on the Settings page. | **One per deployment.** |
-| **Chosen by** | An organization admin, in **Admin → Settings → Secret store**. | The **operator**, from environment variables, at startup. No UI, no wizard. |
+| **How many** | One, chosen on **Secrets → Secret store**. | **One per deployment.** |
+| **Chosen by** | An organization admin, in **Secrets → Secret store**. | The **operator**, from environment variables, at startup. No UI, no wizard. |
 | **Tied to an organization** | Yes. | **No** — it is organization-independent. |
 | **Configured in** | The database (the choice and non-secret settings). | The environment only (see [below](#credvanes-own-platform-secret-store)). |
 
@@ -22,7 +22,7 @@ the **per-organization** stores; the platform store reuses the same backends and
 ## Per-organization secret stores
 
 Each value is written to the organization's store, and the database keeps only the reference. An admin chooses the
-store on **Admin → Settings → Secret store**.
+store on **Secrets → Secret store**.
 
 | Store | When to use it |
 |---|---|

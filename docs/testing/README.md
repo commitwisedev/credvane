@@ -42,10 +42,10 @@ cover what those cannot: real clouds, real providers, a real browser, and how th
 ## Conventions
 
 - **Credvane** is at `http://localhost:9091` unless a README says otherwise. Scripts read `CREDVANE` to change that.
-- Steps say **Admin → Settings → ...** for the web app's navigation, and show `curl` for the machine and SCIM APIs.
-  Admin actions are done in the web app (the admin API at `/api/v1/admin` needs an admin API key, which most scenarios
-  do not create). Calls from the browser console that change something need the header `X-Requested-With` (any value),
-  or they answer "cross-site request refused".
+- Steps say **section → page** for the web app's navigation (for example **Secrets → Secret store**), and show `curl`
+  for the machine and SCIM APIs. Admin actions are done in the web app (the admin API at `/api/v1/admin` needs an admin
+  API key, which most scenarios do not create). Calls from the browser console that change something need the header
+  `X-Requested-With` (any value), or they answer "cross-site request refused".
 - Each step ends with **Expect:** the result that means it passed. Anything else is a finding: note the step number,
   what you did and what you saw.
 - Use throwaway accounts, projects and subscriptions. Terraform state files contain the secrets it creates, so they

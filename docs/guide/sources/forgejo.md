@@ -11,7 +11,7 @@ cannot revoke itself (deleting one needs the owner's password), so revoking at F
 
 ## Configure the source
 
-**Admin → Sources → Forgejo → Configure**
+**Secrets → Sources → Forgejo → Configure**
 
 | Field | Value |
 |---|---|
@@ -23,12 +23,16 @@ The host must be reachable from Credvane over `https` on a public address (see
 
 ## Define a spec
 
-**Admin → Specs → Add spec**, source **Forgejo**.
+**Secrets → Specs → Add spec**, source **Forgejo**.
 
 - Pick the **Scopes** the token must have (`read:`/`write:` per category, `all`, `public-only`). `write:X` includes
   `read:X`, so the picker offers `read:X` under `write:X`; Forgejo stores scopes collapsed, so declare them the way it
   reports them (for example `write:repository`, not `write:repository` and `read:repository`). The form tells you the
   canonical form if you pick a redundant combination.
+- **Include `read:user`** (or `write:user`, or `all`) unless the spec accepts attested credentials. Credvane checks a
+  token by asking Forgejo whose it is and then listing that user's tokens, and both need `read:user`. A verified spec
+  without it is refused when you save it, because no token could pass. A token that lacks it is rejected with that
+  reason.
 - **Accept credentials the source cannot verify (recorded as attested)** governs what happens when scopes cannot be
   read — an older Forgejo, or a token without the scope needed to list its own tokens. On: the credential is attested.
   Off: it is rejected (or degraded) with a note that the scopes could not be checked.
@@ -82,10 +86,10 @@ which Credvane never has. So:
 
 ## Workload identity
 
-Forgejo Actions can also be a workload-identity **issuer**: a workflow proves itself with Forgejo's OIDC token instead of
-holding a credential. That is set up on **Admin → Identities**, choosing the **Forgejo Actions** preset, and is separate
-from this source (which is about access tokens Credvane stores). See
-[workload identity](../tasks/workload-identity.md).
+Forgejo Actions can also be a workload-identity **issuer**: a workflow proves itself with Forgejo's OIDC token instead
+of holding a credential. That is set up on **People and workloads → Identities**, choosing the **Forgejo Actions**
+preset, and is separate from this source (which is about access tokens Credvane stores). See [workload
+identity](../tasks/workload-identity.md).
 
 ## Troubleshooting
 

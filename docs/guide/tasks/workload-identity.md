@@ -21,14 +21,14 @@ read**, and a workload's access never outlives its token.
 ## 1. Create an identity and say who may act as it
 
 A workload acts as an **identity**, never as a person: a service identity that owns the credentials the workload reads
-(see [Identities](#identities)). **Admin → Identities → New identity** walks through it:
+(see [Identities](#identities)). **People and workloads → Identities → New identity** walks through it:
 
 1. **Name it**, and choose the credentials (specs) it may read.
-2. **Pick the issuer** that mints the workload's token — one of your configured issuers (**Admin → Identities →
-   Issuers**), or add one from the same dropdown. The issuer is the root of trust; its platform decides what else to
-   fill in: a GitHub, GitHub Enterprise, Forgejo or Gitea repository (and a branch or environment), a GitLab project
-   (and a branch), a Kubernetes namespace and service account, or free-form claims for any other OIDC issuer. Credvane
-   builds the trust policy from the issuer's URL and your claims. Optionally set a maximum token age.
+2. **Pick the issuer** that mints the workload's token — one of your configured issuers (**People and workloads →
+   Identities → Issuers**), or add one from the same dropdown. The issuer is the root of trust; its platform decides
+   what else to fill in: a GitHub, GitHub Enterprise, Forgejo or Gitea repository (and a branch or environment), a
+   GitLab project (and a branch), a Kubernetes namespace and service account, or free-form claims for any other OIDC
+   issuer. Credvane builds the trust policy from the issuer's URL and your claims. Optionally set a maximum token age.
 3. **Copy the snippet** it shows (the workload's one call, with the spec key filled in), then open the identity and add the
    credential values on its **Credentials** tab.
 
@@ -55,7 +55,7 @@ If several enabled policies match one token, the workload names one with `?polic
 
 ### Configured issuers
 
-**Admin → Identities → Issuers** is the catalog of OIDC issuers your organization trusts, and the **issuer is the first
+**People and workloads → Issuers** is the catalog of OIDC issuers your organization trusts, and the **issuer is the first
 thing you pick** when creating an identity or a trust policy — it is the root of trust, and its platform decides which
 claims the form asks for. GitHub Actions and GitLab (gitlab.com) are built in and always available. Add the others once,
 giving each a friendly name and its instance address; Credvane derives the real issuer URL from the platform:

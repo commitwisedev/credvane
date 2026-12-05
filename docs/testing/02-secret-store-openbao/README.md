@@ -28,7 +28,7 @@ different mount (`credvane-test`), so you can see values land there.
 
 ## Steps
 
-Open **Admin → Settings → Secret store** and choose **OpenBao**.
+Open **Secrets → Secret store** and choose **OpenBao**.
 
 1. **Sign in with AppRole.** Address `http://localhost:8200`, KV mount `credvane-test`, path prefix `credvane`, sign in
    with **approle**, role id from `terraform output settings`, secret id from the output, AppRole mount `approle-test`.
@@ -65,7 +65,7 @@ Open **Admin → Settings → Secret store** and choose **OpenBao**.
 10. **Private addresses are refused in production settings.** Stop Credvane and start it with
     `CREDVANE_PROVIDERS_ALLOW_PRIVATE_HOSTS=false ./docs/testing/00-environment/run-credvane.sh`. Save step 1's settings.
     **Expect:** refused: the address points at a private or local address. (Restart normally after.)
-11. **Test connectivity.** With step 1's AppRole settings saved, open **Admin → Settings → Secret store** and press
+11. **Test connectivity.** With step 1's AppRole settings saved, open **Secrets → Secret store** and press
     **Test connectivity** on the summary.
     **Expect:** a green **Reachable** result (Credvane wrote, read back and deleted a test value). Then stop OpenBao
     (`docker compose -f docs/dev/docker-compose.deps.yaml stop openbao`) and press it again.

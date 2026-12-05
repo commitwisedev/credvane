@@ -11,7 +11,7 @@ cannot revoke itself (deleting one needs the owner's password), so revoking at G
 
 ## Configure the source
 
-**Admin → Sources → Gitea → Configure**
+**Secrets → Sources → Gitea → Configure**
 
 | Field | Value |
 |---|---|
@@ -23,7 +23,7 @@ The host must be reachable from Credvane over `https` on a public address (see
 
 ## Define a spec
 
-**Admin → Specs → Add spec**, source **Gitea**.
+**Secrets → Specs → Add spec**, source **Gitea**.
 
 - There are no **Scopes** and no **Accept credentials the source cannot verify** switch: Gitea cannot report either,
   so the spec always accepts attested credentials.

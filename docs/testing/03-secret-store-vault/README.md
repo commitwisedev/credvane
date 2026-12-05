@@ -27,7 +27,7 @@ which differs from OpenBao in one way Credvane handles: **namespaces** (Vault En
 
 ## Steps
 
-Open **Admin → Settings → Secret store** and choose **HashiCorp Vault**.
+Open **Secrets → Secret store** and choose **HashiCorp Vault**.
 
 1. **AppRole.** Address `http://localhost:8201`, KV mount `credvane-test`, path prefix `credvane`, **approle** with the
    role id, secret id and AppRole mount `approle-test` from Terraform. Save.

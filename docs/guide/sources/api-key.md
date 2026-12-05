@@ -10,7 +10,7 @@ choose one like any other source.
 
 ## Add a source
 
-**Admin → Sources → Add API key source**:
+**Secrets → Sources → Add API key source**:
 
 1. **Start from** a preset (see the list below), or leave it empty to set it up yourself.
 2. **Key**: a short id, lowercase letters, digits and dashes, for example `openai` or `datadog-eu`. The source's id
@@ -104,7 +104,7 @@ answers 200 even for a bad token).
 
 ## Define a spec
 
-**Admin → Specs → Add spec**, source: your API key source.
+**Secrets → Specs → Add spec**, source: your API key source.
 
 - **Scopes** and **Accept credentials the source cannot verify** are not shown: an API key cannot say what it may
   do, so the spec has no scopes and always accepts attested credentials.

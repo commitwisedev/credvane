@@ -21,6 +21,8 @@ What is built and what is next. Credvane is an early, working product for one or
 
 - **Short-lived credentials:** a GitHub App source that mints an installation token per read, so nothing long-lived is
   stored.
+- **Shared secrets:** credentials owned by a team rather than a person, for accounts several people use. Until then a
+  source account held by two owners is accepted and flagged to admins.
 - **Hardening:** a threat model, specs that are never shown to people (applications only), approval before a token for
   a sensitive spec, rate limits on the machine API and sign-in.
 - **Deployment:** a Helm chart, running several instances, and caching on the machine API so a short outage does not

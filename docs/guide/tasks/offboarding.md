@@ -1,7 +1,7 @@
 # Offboarding
 
-When someone leaves, **Admin → Users → Offboard** ends their access to everything they hold in Credvane in one
-action, revokes what can be revoked at the sources, and tells you what is left to do.
+When someone leaves, **People and workloads → Users → Offboard** ends their access to everything they hold in Credvane
+in one action, revokes what can be revoked at the sources, and tells you what is left to do.
 
 ## Before: see what depends on them
 

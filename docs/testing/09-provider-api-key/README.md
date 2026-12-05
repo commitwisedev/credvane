@@ -27,7 +27,7 @@ each key does by its name.
    `DELETE /v1/keys/self` answers 204 for `good-` keys and 401 for anything else. `./requests.sh` lists what WireMock
    received, so you can see exactly what Credvane sent.
 
-3. **Admin → Providers → Add an API key provider**: key `local`, name `Local test service`, no preset. Then
+3. **Secrets → Sources → Add API key source**: key `local`, name `Local test service`, no preset. Then
    **Configure** and enter:
 
    ```
@@ -36,7 +36,7 @@ each key does by its name.
    ```
 
    (`http` and a local address are allowed because the dev environment sets `credvane.providers.allow-private-hosts`.)
-4. **Admin → Specs → Add a spec**: name `Local API`, provider `Local test service`, instructions "Make up a key that
+4. **Secrets → Specs → Add a spec**: name `Local API`, provider `Local test service`, instructions "Make up a key that
    starts with `good-`". Its key becomes `local-api` (used by the machine API in the other scenarios).
 
 ## Steps
@@ -55,13 +55,13 @@ state; the check runs in the background, so refresh after a few seconds.
    **Expect:** stays **Pending** with a reason beginning "not checked yet". `./requests.sh` shows it is asked again
    after about 30 seconds, 1 minute and 2 minutes, then every 15 minutes.
 5. **Reveal.** On the Active credential choose **Reveal** (the credential id page).
-   **Expect:** the value `good-one` is shown, and **Admin → Audit** records the reveal.
+   **Expect:** the value `good-one` is shown, and **Audit and discovery → Audit log** records the reveal.
 6. **Replace a value.** Add `good-two` for the same spec.
    **Expect:** `good-two` becomes **Active**; `good-one` becomes **Revoked**, reason "replaced by a newer value;
    revocation requested at the provider". `./requests.sh` shows `DELETE /v1/keys/self  Bearer good-one -> 204`.
 7. **A replacement that fails changes nothing.** Add `nope-2`.
    **Expect:** `nope-2` is Rejected and `good-two` is still Active; no `DELETE` was sent.
-8. **Do not revoke replaced values.** In **Admin → Specs**, edit `Local API` and turn off **Revoke replaced values**.
+8. **Do not revoke replaced values.** In **Secrets → Specs**, edit `Local API` and turn off **Revoke replaced values**.
    Add `good-three`.
    **Expect:** `good-two` is Revoked "replaced by a newer value" and `./requests.sh` shows **no** `DELETE` for it.
    Turn the switch back on.
@@ -95,7 +95,7 @@ state; the check runs in the background, so refresh after a few seconds.
     ```
 
     **Expect:** within a few minutes `good-five` becomes **Revoked** ("the provider rejected the credential"), and
-    **Admin → Audit** shows the change.
+    **Audit and discovery → Audit log** shows the change.
 12. **Auth header and scheme.** In the provider's settings add `authHeader=X-Api-Key` and `authScheme=none`, then
     add `good-six`.
     **Expect:** the probe now fails (the stub looks at `Authorization`): the credential is **Rejected**, and

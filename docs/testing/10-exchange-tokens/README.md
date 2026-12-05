@@ -48,14 +48,14 @@ export CREDVANE=http://localhost:9091
    ```
 
    **Expect:** `401` both times.
-6. **Reads are audited.** As admin open **Admin → Audit**.
+6. **Reads are audited.** As admin open **Audit and discovery → Audit log**.
    **Expect:** a `CREDENTIAL_READ` entry for step 3, naming application `billing-job` and alice. Step 2 and the
    refused reads are not reads of a value.
 7. **The dependency map.** As alice open **Credentials**.
    **Expect:** under Local API, `billing-job` is listed with its last read and 1 read in the last 30 days.
-8. **Maximum lifetime.** As admin set **Admin → Settings → Maximum lifetime (hours)** to `2`. As alice try to create a
-   token valid for 24 hours.
-   **Expect:** refused: "expiry exceeds the organization's maximum of PT2H". Set the maximum back to its old value.
+8. **Maximum lifetime.** As admin set **Secrets → Token settings → Maximum lifetime (hours)** to `2`. As alice try to
+   create a token valid for 24 hours. **Expect:** refused: "expiry exceeds the organization's maximum of PT2H". Set the
+   maximum back to its old value.
 9. **Several specs.** Create a token `multi` for both specs.
    **Expect:** step 2's list now shows both, and both can be read.
 10. **No value available.** As alice revoke the credential for Other API, then read it with the `multi` token.
@@ -67,13 +67,13 @@ export CREDVANE=http://localhost:9091
     **Expect:** `404` (no active credential), and the list marks `"available": false`.
 11. **Revoke a token.** On **Tokens** revoke `billing-job`, then repeat step 3.
     **Expect:** `401`. The token stays in the list as revoked.
-12. **A deactivated person's tokens stop.** As admin, **Admin → Users** → deactivate alice (not offboard).
+12. **A deactivated person's tokens stop.** As admin, **People and workloads → Users** → deactivate alice (not offboard).
     Read with the `multi` token.
     **Expect:** `401`. Reactivate alice; **Expect:** the token works again (its own expiry still applies).
 13. **A token cannot read as someone else.** As bob (another person), create a token for Local API; he has no credential.
     **Expect:** reading gives `404` ("no active credential"), never alice's value.
-14. **Tokens are not the credential.** Look at **Admin → Audit** and the Tokens page for the full token string.
-    **Expect:** it is never shown again after step 1, and never appears in the audit log.
+14. **Tokens are not the credential.** Look at **Audit and discovery → Audit log** and the Tokens page for the full
+    token string. **Expect:** it is never shown again after step 1, and never appears in the audit log.
 
 ## Cleanup
 

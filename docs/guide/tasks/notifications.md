@@ -10,7 +10,7 @@ accepts, someone offboarded by the identity provider. It does so in three ways:
 - **Email channels** receive organization-wide events by email: a team mailbox or list such as `security-alerts@`,
   with the events it wants.
 
-Everything is set up on **Settings → Notifications**.
+Everything is set up on **Site settings → Notifications**.
 
 ## What is sent to whom
 
@@ -21,11 +21,12 @@ Everything is set up on **Settings → Notifications**.
 | Credential degraded | a check finds an active credential no longer matches its spec or account, or its value is missing | yes | yes |
 | Credential rejected | a new value fails its first check | yes | only for an identity's credential |
 | Credential revoked at the source | a check finds the source refuses a credential that used to work | yes | yes |
+| Shared source account | a new credential passes, and another owner already holds a live credential for the same account at the same source (one person registered a token from someone else's account) | | yes, once per account while the notice is open |
 | Source address changed | an admin changed where a source sends values, so people's credentials for it are held until they confirm | yes, each person with held credentials | yes, with the count |
 | Exchange token expiring | 14 days and 3 days before its expiry | yes | only for an identity's token |
 | Admin API key expiring | 14 days and 3 days before its expiry | | yes |
 | Offboarding finished | someone was offboarded, by an admin or through SCIM | | yes, with what to revoke by hand and the applications that need a new owner |
-| Leak reported | a value looked up on Admin → Leaks matched a credential or token | yes, each matching owner | yes |
+| Leak reported | a value looked up on Audit and discovery → Leaks matched a credential or token | yes, each matching owner | yes |
 | Access review started | an admin started an [access review](access-reviews.md) | yes, each person with credentials to review | yes; the notice stays until the review ends |
 | Access review reminder | 7 days and 1 day before the deadline, while a person has unanswered credentials | yes | |
 | Access review closed | the deadline passed, or an admin closed it | | yes, with what was revoked or flagged |
@@ -45,7 +46,7 @@ account, the owner, the expiry or the reason, and link to the page in Credvane w
 
 ## Setting up email
 
-Credvane sends through an SMTP server you choose, per organization: Settings → Notifications → **Email** → Edit.
+Credvane sends through an SMTP server you choose, per organization: Site settings → Notifications → **Email** → Edit.
 
 - **SMTP server and port**: your organization's relay or a provider's SMTP endpoint (Amazon SES, Postmark, SendGrid,
   Mailgun, Microsoft 365, Google Workspace all offer one).

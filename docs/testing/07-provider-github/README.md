@@ -15,8 +15,8 @@ design), so the tokens are made by hand. Use a throwaway GitHub account, or at l
 ## Setup
 
 1. [00-environment](../00-environment/README.md) is running; the provider needs no configuration for github.com
-   (**Admin → Providers → GitHub** shows it as available; leave the **Base URL** empty).
-2. **Admin → Specs → Add a spec**: name `GitHub read packages`, provider GitHub, scopes `read:packages`, **Accept
+   (**Secrets → Sources → GitHub** shows it as available; leave the **Base URL** empty).
+2. **Secrets → Specs → Add a spec**: name `GitHub read packages`, provider GitHub, scopes `read:packages`, **Accept
    credentials the provider cannot verify** off, **Revoke replaced values at GitHub** on. Key: `github-read-packages`.
 3. At *GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic)* create (expiration 7 days):
 
@@ -80,7 +80,7 @@ As alice, on **Credentials**:
     rejected the credential".
 11. **Scopes changed after adding.** Add a good token, then at GitHub edit it and tick `repo:status`.
     **Expect:** at the next check it becomes **Degraded** (scopes differ from the spec).
-12. **Reveal and audit.** Reveal an Active credential; open **Admin → Audit**.
+12. **Reveal and audit.** Reveal an Active credential; open **Audit and discovery → Audit log**.
     **Expect:** the reveal and each revocation are recorded with who did it.
 13. **The instructions link.** On the spec's guide, follow the link to create a token.
     **Expect:** GitHub's classic token page with the note and the `read:packages` scope already ticked.

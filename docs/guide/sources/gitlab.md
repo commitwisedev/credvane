@@ -7,7 +7,7 @@ and state, so Credvane checks the scopes exactly, records the expiry, and can re
 
 ## Configure the source
 
-**Admin → Sources → GitLab → Configure**
+**Secrets → Sources → GitLab → Configure**
 
 | Field | Value |
 |---|---|
@@ -20,7 +20,7 @@ public address (see [which addresses sources may call](README.md#which-addresses
 
 ## Define a spec
 
-**Admin → Specs → Add spec**, source **GitLab**.
+**Secrets → Specs → Add spec**, source **GitLab**.
 
 - **Scopes**: pick the token scopes the credential must have, for example `read_api` or `read_registry`. GitLab
   reports exactly the scopes that were selected, so the token must have these and no others.

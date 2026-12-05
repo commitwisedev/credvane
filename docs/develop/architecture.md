@@ -213,9 +213,10 @@ The pages are at `/`, `/tokens`, `/cli-login` and `/admin/...`.
 
 Design rules:
 
-- **Vertical navigation** on the left (a burger menu on phones). Everyone gets Credentials and Exchange tokens; admins
-  get an Admin section with Specs, Sources, Users, Settings and Audit. The contact and Log out sit at the
-  bottom.
+- **Vertical navigation** on the left (a burger menu on phones), from `web/src/app/navigation.tsx`. Everyone gets
+  Credentials and Exchange tokens; admins also get four collapsible sections: Secrets, People and workloads, Audit and
+  discovery, and Site settings. Settings pages sit in the section they configure. Every page has a Help link to its
+  page on credvane.dev/docs. The contact and Log out sit at the bottom.
 - **Pages are lists** with the page's main action as a button at the top right (`PageHeader`). Settings and sources
   are short summaries with an Edit or Configure button.
 - **Every form opens in a centered modal** (`FormModal`). Closing it discards what was typed. Destructive actions ask

@@ -10,7 +10,7 @@ channel, and that failures are visible. Email goes to Mailpit, a local SMTP serv
 - Start Mailpit: `docker run -d --name credvane-mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit`. Its inbox is at
   <http://localhost:8025>.
 - Set `CREDVANE_PUBLIC_URL=http://localhost:8080` before starting Credvane, so emails carry links.
-- As admin, **Settings → Notifications → Email → Edit**: server `localhost`, port `1025`, security **None**, no
+- As admin, **Site settings → Notifications → Email → Edit**: server `localhost`, port `1025`, security **None**, no
   username, from `credvane@example.com`. Save.
 - **Add channel**: name `Security`, address `security-alerts@example.com`, all events.
 
@@ -35,7 +35,7 @@ channel, and that failures are visible. Email goes to Mailpit, a local SMTP serv
 6. **Expiring exchange token.** With `credvane.notifications.sweep-interval=PT1M`, create an exchange token that
    expires in 10 days.
    **Expect:** within a minute, an email to its owner that it expires within 14 days. Only one, however long you wait.
-7. **Leak.** As admin, look up `good-notify-1`'s replacement value on Admin → Leaks.
+7. **Leak.** As admin, look up `good-notify-1`'s replacement value on Audit and discovery → Leaks.
    **Expect:** emails to the owner and the channel, and a notice. None of them contains the value.
 8. **Failing email.** Stop Mailpit (`docker stop credvane-mailpit`) and offboard someone else.
    **Expect:** after about eight minutes, **Recent emails** shows the email as failed with the error, and a notice says

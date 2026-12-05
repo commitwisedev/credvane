@@ -12,12 +12,12 @@ spec ──(a person or identity adds a value)──► credential ──(stored
 ## The organization
 
 Everything belongs to an **organization**. Credvane runs with one, the default organization. People whose email is
-on its domain (**Settings → General**) join by signing in. Without a domain, only people an admin added, people SCIM
+on its domain (**Site settings → General**) join by signing in. Without a domain, only people an admin added, people SCIM
 provisioned, bootstrap admins and admin-group members get in, unless `CREDVANE_OPEN_SIGNUP` lets in anyone the identity
 provider does. The email must be verified by the identity provider.
 
-**Admins** are members of an admin group (identity provider groups or roles), people made admin on **Settings →
-Admins** or **Users**, and the bootstrap admins in the configuration (`CREDVANE_ADMINS`). Admins define specs,
+**Admins** are members of an admin group (identity provider groups or roles), people made admin on **People and
+workloads → Admins** or **Users**, and the bootstrap admins in the configuration (`CREDVANE_ADMINS`). Admins define specs,
 configure sources and settings, and manage identities. See [Keycloak](setup/keycloak.md) and the
 [configuration reference](configuration.md).
 
@@ -70,8 +70,10 @@ it into Credvane.
 - **One current value.** Adding a new value keeps the current one working until the new one passes its check; then the
   older values are revoked (also at the source, unless the spec turns that off) and deleted. A value that fails changes
   nothing. This is how a credential is rotated without a redeploy.
-- **One account per source.** A person's credentials for one source must all belong to the same account there, so a
-  colleague's or a shared token is refused.
+- **One account per source.** A person's credentials for one source must all belong to the same account there. Two
+  people holding the same account (a colleague's or a shared token) is allowed, but admins get a *shared source
+  account* [notice](tasks/notifications.md). Shared secrets, owned by a team rather than a person, are on the
+  [roadmap](../roadmap.md).
 - **Values are never in Credvane's database**: they are in the organization's [secret store](setup/secret-stores.md).
 
 ### States

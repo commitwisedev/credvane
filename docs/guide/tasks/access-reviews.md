@@ -7,7 +7,7 @@ ask for exactly this).
 
 ## Starting a review
 
-**Admin → Access reviews → Start a review**:
+**Audit and discovery → Access reviews → Start a review**:
 
 - **Name**, for example "Q4 2026 access review".
 - **Covers**: all credentials, or one source's (for example every GitHub token).

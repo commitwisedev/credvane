@@ -26,9 +26,9 @@ anonymously, allows private-network outbound calls and enables the control panel
 | Variable (property) | Default | Meaning |
 |---|---|---|
 | `CREDVANE_ADMINS` (`credvane.default-org.admins`) | none | Bootstrap admins: comma-separated emails that are always admins. Read on every request, never stored. |
-| `CREDVANE_ADMIN_GROUPS` (`credvane.default-org.admin-groups`) | `credvane-admins` | Identity provider groups or roles whose members are admins, read from the token's `groups`, `roles` and `realm_access.roles`. Read on every request, in addition to the groups on Settings → Admins. |
-| `CREDVANE_ORG_NAME` (`credvane.default-org.name`) | `Credvane` | First start only: the organization's name. After that, Settings → General owns it. |
-| `CREDVANE_ORG_DOMAIN` (`credvane.default-org.domain`) | none | First start only: people whose email is on this domain join by signing in. After that, Settings → General owns it. |
+| `CREDVANE_ADMIN_GROUPS` (`credvane.default-org.admin-groups`) | `credvane-admins` | Identity provider groups or roles whose members are admins, read from the token's `groups`, `roles` and `realm_access.roles`. Read on every request, in addition to the groups on People and workloads → Admins. |
+| `CREDVANE_ORG_NAME` (`credvane.default-org.name`) | `Credvane` | First start only: the organization's name. After that, Site settings → General owns it. |
+| `CREDVANE_ORG_DOMAIN` (`credvane.default-org.domain`) | none | First start only: people whose email is on this domain join by signing in. After that, Site settings → General owns it. |
 | `CREDVANE_OPEN_SIGNUP` (`credvane.default-org.open-signup`) | `false` | With no domain set, whether anyone the identity provider lets in joins by signing in. Off: without a domain, only people an admin added, SCIM provisioned, bootstrap admins and admin-group members get in. Leave it off with Google, Entra ID's `common` endpoint or any provider that lets anyone sign in. |
 | `CREDVANE_REQUIRE_VERIFIED_EMAIL` (`credvane.auth.require-verified-email`) | `true` | Refuse a token whose `email_verified` is not true. Turn off only for a provider that cannot send it and whose emails are verified (see [Keycloak](setup/keycloak.md)). |
 | `CREDVANE_SESSION_SECONDS` (`credvane.session.seconds`) | `28800` | How long a sign-in lasts at most, however active the person is (8 hours). |

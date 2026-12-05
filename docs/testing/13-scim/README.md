@@ -11,7 +11,7 @@ works the same for everyone.
 1. [00-environment](../00-environment/README.md) is running; `admin@example.com` is signed in.
 2. [09-provider-api-key](../09-provider-api-key/README.md) is set up (spec `Local API`), so there is a credential to
    revoke.
-3. **Admin → Settings → Provisioning (SCIM) → Generate token.** Copy the token (shown once):
+3. **People and workloads → Provisioning (SCIM) → Generate token.** Copy the token (shown once):
 
    ```
    export SCIM_TOKEN=scim_...
@@ -27,9 +27,9 @@ works the same for everyone.
    ```
 
    **Expect:** every line `PASS`, exit code 0. A `FAIL` line says what was expected and what came back.
-2. **The person it made.** In **Admin → Users** find `scim-smoke-<n>@example.com`.
+2. **The person it made.** In **People and workloads → Users** find `scim-smoke-<n>@example.com`.
    **Expect:** present, shown deactivated, named `Smoke Put`, with a **Report** (the deactivations offboarded them).
-3. **Who did it.** **Admin → Audit**.
+3. **Who did it.** **Audit and discovery → Audit log**.
    **Expect:** the entries for this person are by **Identity provider (SCIM)**, not by `admin@example.com`.
 4. **A person with a credential leaves.** Create a person by hand and give them a credential:
 
@@ -64,7 +64,7 @@ works the same for everyone.
    **Expect:** renamed, `"active": false` (still deactivated). Dana still cannot sign in.
 7. **Reactivation needs an explicit true.** PATCH `{"op":"replace","value":{"active":true}}`.
    **Expect:** `active: true`, she can sign in again, her revoked credential stays revoked.
-8. **Revoking the SCIM token.** **Admin → Settings → Provisioning (SCIM) → Revoke**, then repeat
+8. **Revoking the SCIM token.** **People and workloads → Provisioning (SCIM) → Revoke**, then repeat
    `curl -si $CREDVANE/scim/v2/Users -H "Authorization: Bearer $SCIM_TOKEN" | head -1`.
    **Expect:** `401`. Generate a new token: **Expect:** the old one stays refused.
 9. **Discovery.** `curl -s $CREDVANE/scim/v2/ResourceTypes -H "Authorization: Bearer $SCIM_TOKEN" | jq`
