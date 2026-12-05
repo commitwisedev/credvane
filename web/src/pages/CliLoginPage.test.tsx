@@ -13,10 +13,12 @@ const context: Context = {
   userName: 'Alice',
   admin: false,
   acting: null,
- 
+
   contactName: null,
   contactEmail: null,
-  openNotices: 0, version: '0.1.0', sourceUrl: 'https://github.com/commitwisedev/credvane',
+  openNotices: 0,
+  version: '0.1.0',
+  sourceUrl: 'https://github.com/commitwisedev/credvane',
 };
 
 const challenge = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';

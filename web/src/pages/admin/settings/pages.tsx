@@ -48,7 +48,11 @@ export function AdminsSettingsPage() {
     <QueryState query={settings}>
       {(data) => (
         <>
-          <AdminsSection admins={data.admins} onEditGroups={() => setEditing('groups')} onAdd={() => setEditing('add')} />
+          <AdminsSection
+            admins={data.admins}
+            onEditGroups={() => setEditing('groups')}
+            onAdd={() => setEditing('add')}
+          />
           <FormModal opened={editing === 'groups'} onClose={close} title="Admin groups">
             <AdminGroupsForm groups={data.admins.groups} onDone={close} />
           </FormModal>

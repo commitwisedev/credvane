@@ -1,4 +1,18 @@
-import { Alert, Badge, Button, Code, CopyButton, Group, Stack, Table, Tabs, Text, TextInput, Title, Tooltip } from '@mantine/core';
+import {
+  Alert,
+  Badge,
+  Button,
+  Code,
+  CopyButton,
+  Group,
+  Stack,
+  Table,
+  Tabs,
+  Text,
+  TextInput,
+  Title,
+  Tooltip,
+} from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { IconPlus } from '@tabler/icons-react';
@@ -103,8 +117,8 @@ function Header({ identity }: { identity: Identity }) {
             <StateBadge state={identity.active ? 'ACTIVE' : 'DEACTIVATED'} />
           </Group>
           <Text size="sm" c="dimmed" mt={4}>
-            An identity: it owns its credentials, and the trust policies and exchange tokens listed below can act as it. It can
-            be deactivated but not deleted, so the audit trail always has it.
+            An identity: it owns its credentials, and the trust policies and exchange tokens listed below can act as it.
+            It can be deactivated but not deleted, so the audit trail always has it.
           </Text>
         </div>
         <Group gap="xs" wrap="nowrap">
@@ -121,7 +135,10 @@ function Header({ identity }: { identity: Identity }) {
               onClick={() =>
                 setStatus.mutate(
                   { id: identity.id, status: 'ACTIVE' },
-                  { onError: (e) => notifications.show({ color: 'red', title: 'Could not reactivate', message: e.message }) },
+                  {
+                    onError: (e) =>
+                      notifications.show({ color: 'red', title: 'Could not reactivate', message: e.message }),
+                  },
                 )
               }
             >
@@ -195,14 +212,15 @@ function TrustPolicies({ identity }: { identity: Identity }) {
   const [showing, setShowing] = useState<TrustPolicy | null>(null);
   const specName = (specId: string) => specs.data?.find((s) => s.id === specId)?.name ?? specId;
   // The configured issuer's name when the policy's issuer matches one, else a label for the kind of issuer it is.
-  const issuerName = (url: string) => issuers.data?.find((i) => i.url === url)?.name ?? FAMILY_LABELS[familyFromIssuer(url)];
+  const issuerName = (url: string) =>
+    issuers.data?.find((i) => i.url === url)?.name ?? FAMILY_LABELS[familyFromIssuer(url)];
 
   return (
     <Stack>
       <Group justify="space-between" align="flex-start" mb="md">
         <Text size="sm" c="dimmed" maw={640}>
-          CI jobs, pods and agents that present their platform&apos;s own token read credentials as {identity.name}, with
-          no stored secret. The token is checked on every read.
+          CI jobs, pods and agents that present their platform&apos;s own token read credentials as {identity.name},
+          with no stored secret. The token is checked on every read.
         </Text>
         <Button leftSection={<IconPlus size={16} />} onClick={() => setEditing('new')}>
           Add trust policy
@@ -253,7 +271,10 @@ function TrustPolicies({ identity }: { identity: Identity }) {
                         </Text>
                       </Table.Td>
                       <Table.Td>
-                        <Text size="sm" style={{ whiteSpace: 'pre-line', fontFamily: 'var(--mantine-font-family-monospace)' }}>
+                        <Text
+                          size="sm"
+                          style={{ whiteSpace: 'pre-line', fontFamily: 'var(--mantine-font-family-monospace)' }}
+                        >
                           {settingsToText(p.claims)}
                         </Text>
                       </Table.Td>
@@ -264,15 +285,33 @@ function TrustPolicies({ identity }: { identity: Identity }) {
                       </Table.Td>
                       <Table.Td>
                         <Group gap="xs" justify="flex-end" wrap="nowrap">
-                          <Button size="compact-sm" variant="light" onClick={() => setShowing(p)} aria-label={`Setup for ${p.name}`}>
-                            {['github', 'github-enterprise', 'forgejo', 'gitea'].includes(familyFromPolicy(p.issuer, p.claims))
+                          <Button
+                            size="compact-sm"
+                            variant="light"
+                            onClick={() => setShowing(p)}
+                            aria-label={`Setup for ${p.name}`}
+                          >
+                            {['github', 'github-enterprise', 'forgejo', 'gitea'].includes(
+                              familyFromPolicy(p.issuer, p.claims),
+                            )
                               ? 'Workflow snippet'
                               : 'Setup snippet'}
                           </Button>
-                          <Button size="compact-sm" variant="default" onClick={() => setEditing(p)} aria-label={`Edit ${p.name}`}>
+                          <Button
+                            size="compact-sm"
+                            variant="default"
+                            onClick={() => setEditing(p)}
+                            aria-label={`Edit ${p.name}`}
+                          >
                             Edit
                           </Button>
-                          <Button size="compact-sm" variant="subtle" color="red" onClick={() => setDeleting(p)} aria-label={`Delete ${p.name}`}>
+                          <Button
+                            size="compact-sm"
+                            variant="subtle"
+                            color="red"
+                            onClick={() => setDeleting(p)}
+                            aria-label={`Delete ${p.name}`}
+                          >
                             Delete
                           </Button>
                         </Group>
@@ -286,12 +325,28 @@ function TrustPolicies({ identity }: { identity: Identity }) {
         }}
       </QueryState>
 
-      <FormModal opened={showing !== null} onClose={() => setShowing(null)} title={showing ? `Use ${showing.name}` : ''} size="lg">
+      <FormModal
+        opened={showing !== null}
+        onClose={() => setShowing(null)}
+        title={showing ? `Use ${showing.name}` : ''}
+        size="lg"
+      >
         {showing && <PolicySnippets policy={showing} specs={specs.data ?? []} />}
       </FormModal>
 
-      <FormModal opened={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? 'Add a trust policy' : 'Edit trust policy'} size="lg">
-        {editing && <TrustPolicyForm policy={editing === 'new' ? null : editing} identityId={identity.id} onDone={() => setEditing(null)} />}
+      <FormModal
+        opened={editing !== null}
+        onClose={() => setEditing(null)}
+        title={editing === 'new' ? 'Add a trust policy' : 'Edit trust policy'}
+        size="lg"
+      >
+        {editing && (
+          <TrustPolicyForm
+            policy={editing === 'new' ? null : editing}
+            identityId={identity.id}
+            onDone={() => setEditing(null)}
+          />
+        )}
       </FormModal>
       <ConfirmModal
         opened={deleting !== null}

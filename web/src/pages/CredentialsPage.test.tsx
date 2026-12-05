@@ -13,9 +13,12 @@ const context: Context = {
   userName: 'Alice',
   admin: false,
   acting: null,
- 
+
   contactName: null,
-  contactEmail: null, openNotices: 0, version: '0.1.0', sourceUrl: 'https://github.com/commitwisedev/credvane',
+  contactEmail: null,
+  openNotices: 0,
+  version: '0.1.0',
+  sourceUrl: 'https://github.com/commitwisedev/credvane',
 };
 
 const base: Credential = {
@@ -77,16 +80,22 @@ describe('credentials page', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Confirm the new address' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Confirm' }));
-    await waitFor(() =>
-      expect(calls.some((c) => c.key === 'POST /api/credentials/c1/confirm-destination')).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.key === 'POST /api/credentials/c1/confirm-destination')).toBe(true));
   });
 
   it('shows one item per spec with the current value, and every value inside', async () => {
     mockApi({
       'GET /api/context': context,
       'GET /api/credentials': [
-        { ...base, id: 'c2', state: 'REJECTED', reason: 'the source rejected the credential', revealable: false, revocable: false, createdAt: '2026-10-26T10:00:00Z' },
+        {
+          ...base,
+          id: 'c2',
+          state: 'REJECTED',
+          reason: 'the source rejected the credential',
+          revealable: false,
+          revocable: false,
+          createdAt: '2026-10-26T10:00:00Z',
+        },
         base,
         { ...base, id: 'c3', specId: 's2', specName: 'registry', createdAt: '2026-10-20T10:00:00Z' },
       ],
@@ -118,10 +127,42 @@ describe('credentials page', () => {
           source: 'apikey',
           current: { id: 'c1', state: 'ACTIVE', sourceSubject: null, expiry: null },
           dependents: [
-            { id: 't1', kind: 'TOKEN', application: 'ci', status: 'ACTIVE', expiry: '2027-01-01T00:00:00Z', lastReadAt: '2026-11-14T10:00:00Z', recentReads: 12 },
-            { id: 't2', kind: 'TOKEN', application: 'old-job', status: 'REVOKED', expiry: '2026-01-01T00:00:00Z', lastReadAt: null, recentReads: 0 },
-            { id: 'w1', kind: 'WORKLOAD', application: 'workload: api-main', status: 'ACTIVE', expiry: null, lastReadAt: '2026-11-15T10:00:00Z', recentReads: 7 },
-            { id: 'w2', kind: 'WORKLOAD', application: 'workload: api-tags', status: 'DISABLED', expiry: null, lastReadAt: null, recentReads: 0 },
+            {
+              id: 't1',
+              kind: 'TOKEN',
+              application: 'ci',
+              status: 'ACTIVE',
+              expiry: '2027-01-01T00:00:00Z',
+              lastReadAt: '2026-11-14T10:00:00Z',
+              recentReads: 12,
+            },
+            {
+              id: 't2',
+              kind: 'TOKEN',
+              application: 'old-job',
+              status: 'REVOKED',
+              expiry: '2026-01-01T00:00:00Z',
+              lastReadAt: null,
+              recentReads: 0,
+            },
+            {
+              id: 'w1',
+              kind: 'WORKLOAD',
+              application: 'workload: api-main',
+              status: 'ACTIVE',
+              expiry: null,
+              lastReadAt: '2026-11-15T10:00:00Z',
+              recentReads: 7,
+            },
+            {
+              id: 'w2',
+              kind: 'WORKLOAD',
+              application: 'workload: api-tags',
+              status: 'DISABLED',
+              expiry: null,
+              lastReadAt: null,
+              recentReads: 0,
+            },
           ],
         },
       ],
@@ -147,8 +188,25 @@ describe('credentials page', () => {
     mockApi({
       'GET /api/context': context,
       'GET /api/credentials': [
-        { ...base, id: 'c1', state: 'REVOKED', reason: 'revoked in Credvane', revealable: false, revocable: false, sourceRevocation: 'REQUESTED' },
-        { ...base, id: 'c0', state: 'REVOKED', reason: 'revoked in Credvane', revealable: false, revocable: false, sourceRevocation: 'FAILED', createdAt: '2026-10-01T00:00:00Z' },
+        {
+          ...base,
+          id: 'c1',
+          state: 'REVOKED',
+          reason: 'revoked in Credvane',
+          revealable: false,
+          revocable: false,
+          sourceRevocation: 'REQUESTED',
+        },
+        {
+          ...base,
+          id: 'c0',
+          state: 'REVOKED',
+          reason: 'revoked in Credvane',
+          revealable: false,
+          revocable: false,
+          sourceRevocation: 'FAILED',
+          createdAt: '2026-10-01T00:00:00Z',
+        },
       ],
       'GET /api/credentials/usage': [],
     });
@@ -164,7 +222,16 @@ describe('credentials page', () => {
       'GET /api/credentials': [
         { ...base, id: 'c2', state: 'PENDING', pending: true, verification: null, createdAt: '2026-10-26T10:00:00Z' },
         base,
-        { ...base, id: 'c0', state: 'REVOKED', reason: 'replaced by a newer value', replaced: true, revealable: false, revocable: false, createdAt: '2026-10-01T10:00:00Z' },
+        {
+          ...base,
+          id: 'c0',
+          state: 'REVOKED',
+          reason: 'replaced by a newer value',
+          replaced: true,
+          revealable: false,
+          revocable: false,
+          createdAt: '2026-10-01T10:00:00Z',
+        },
       ],
     });
     page();
@@ -177,9 +244,29 @@ describe('credentials page', () => {
     const { calls } = mockApi({
       'GET /api/context': context,
       'GET /api/credentials': [base],
-      'GET /api/specs': [{ id: 's1', name: 'deploy-key', key: 'deploy-key', source: 'apikey', description: null, instructions: null, scopes: [], allowUnverified: true }],
+      'GET /api/specs': [
+        {
+          id: 's1',
+          name: 'deploy-key',
+          key: 'deploy-key',
+          source: 'apikey',
+          description: null,
+          instructions: null,
+          scopes: [],
+          allowUnverified: true,
+        },
+      ],
       'GET /api/specs/s1/guide': {
-        spec: { id: 's1', name: 'deploy-key', key: 'deploy-key', source: 'apikey', description: null, instructions: null, scopes: [], allowUnverified: true },
+        spec: {
+          id: 's1',
+          name: 'deploy-key',
+          key: 'deploy-key',
+          source: 'apikey',
+          description: null,
+          instructions: null,
+          scopes: [],
+          allowUnverified: true,
+        },
         steps: [{ kind: 'text', text: 'Create a key and paste it below.', url: null }],
       },
       'POST /api/credentials': { ...base, id: 'c9', state: 'PENDING', pending: true },
@@ -195,7 +282,11 @@ describe('credentials page', () => {
     await userEvent.type(within(dialog).getByLabelText(/credential value/i), 'next-key');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Submit' }));
     await waitFor(() => expect(calls.some((c) => c.key === 'POST /api/credentials')).toBe(true));
-    expect(calls.find((c) => c.key === 'POST /api/credentials')?.body).toEqual({ specId: 's1', value: 'next-key', as: null });
+    expect(calls.find((c) => c.key === 'POST /api/credentials')?.body).toEqual({
+      specId: 's1',
+      value: 'next-key',
+      as: null,
+    });
   });
 
   it('says so when there are none', async () => {
@@ -238,7 +329,8 @@ describe('credentials page', () => {
     let revoked = false;
     const { calls } = mockApi({
       'GET /api/context': context,
-      'GET /api/credentials': () => (revoked ? [{ ...base, state: 'REVOKED', revealable: false, revocable: false }] : [base]),
+      'GET /api/credentials': () =>
+        revoked ? [{ ...base, state: 'REVOKED', revealable: false, revocable: false }] : [base],
       'POST /api/credentials/c1/revoke': () => {
         revoked = true;
         return { ...base, state: 'REVOKED' };
@@ -328,7 +420,10 @@ describe('access', () => {
   });
 
   it('shows the version, the docs and the source under Log out', async () => {
-    mockApi({ 'GET /api/context': { ...context, sourceUrl: 'https://git.example.com/fork' }, 'GET /api/credentials': [] });
+    mockApi({
+      'GET /api/context': { ...context, sourceUrl: 'https://git.example.com/fork' },
+      'GET /api/credentials': [],
+    });
     page();
     expect(await screen.findByText(/Credvane v0\.1\.0/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Source' })).toHaveAttribute('href', 'https://git.example.com/fork');

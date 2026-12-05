@@ -1,4 +1,17 @@
-import { Alert, Anchor, Badge, Button, Group, Progress, Radio, Select, Stack, Table, Text, TextInput } from '@mantine/core';
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Group,
+  Progress,
+  Radio,
+  Select,
+  Stack,
+  Table,
+  Text,
+  TextInput,
+} from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { IconPlus } from '@tabler/icons-react';
@@ -153,7 +166,13 @@ function StartReviewForm({ onDone }: { onDone: () => void }) {
       )}
     >
       <Stack>
-        <TextInput label="Name" placeholder="Q4 2026 access review" required data-autofocus {...form.getInputProps('name')} />
+        <TextInput
+          label="Name"
+          placeholder="Q4 2026 access review"
+          required
+          data-autofocus
+          {...form.getInputProps('name')}
+        />
         <Radio.Group label="Covers" {...form.getInputProps('scope')}>
           <Group mt={6}>
             <Radio value="ALL" label="All credentials" />
@@ -161,7 +180,13 @@ function StartReviewForm({ onDone }: { onDone: () => void }) {
           </Group>
         </Radio.Group>
         {scope === 'SOURCE' && (
-          <Select label="Source" data={sourceOptions} required allowDeselect={false} {...form.getInputProps('source')} />
+          <Select
+            label="Source"
+            data={sourceOptions}
+            required
+            allowDeselect={false}
+            {...form.getInputProps('source')}
+          />
         )}
         <TextInput
           type="date"
@@ -170,7 +195,10 @@ function StartReviewForm({ onDone }: { onDone: () => void }) {
           required
           {...form.getInputProps('deadline')}
         />
-        <Radio.Group label="At the deadline, credentials nobody answered for are" {...form.getInputProps('deadlineAction')}>
+        <Radio.Group
+          label="At the deadline, credentials nobody answered for are"
+          {...form.getInputProps('deadlineAction')}
+        >
           <Stack gap={6} mt={6}>
             <Radio
               value="FLAG"

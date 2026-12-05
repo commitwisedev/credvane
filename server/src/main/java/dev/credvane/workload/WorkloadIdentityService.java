@@ -10,7 +10,6 @@ import dev.credvane.org.OrganizationService;
 import dev.credvane.org.OrganizationUser;
 import dev.credvane.org.Principal;
 import dev.credvane.source.OutboundUrlGuard;
-import dev.credvane.spec.CredentialSpec;
 import dev.credvane.spec.CredentialSpecService;
 import io.micronaut.core.annotation.Nullable;
 import io.micronaut.serde.ObjectMapper;

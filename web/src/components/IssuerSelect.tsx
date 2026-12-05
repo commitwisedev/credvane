@@ -33,7 +33,9 @@ export function IssuerSelect({
   const data = [
     ...(noneLabel ? [{ value: 'none', label: noneLabel }] : []),
     ...(builtIn.length ? [{ group: 'Built-in', items: builtIn.map((i) => ({ value: i.id, label: i.name })) }] : []),
-    ...(configured.length ? [{ group: 'Your issuers', items: configured.map((i) => ({ value: i.id, label: i.name })) }] : []),
+    ...(configured.length
+      ? [{ group: 'Your issuers', items: configured.map((i) => ({ value: i.id, label: i.name })) }]
+      : []),
     { value: ADD, label: '+ Add a new issuer…' },
   ];
   return (
@@ -46,7 +48,7 @@ export function IssuerSelect({
         value={value}
         onChange={(v) => {
           if (v === ADD) setAdding(true);
-          else if (v != null) onChange(String(v));
+          else if (v !== null) onChange(String(v));
         }}
       />
       <FormModal opened={adding} onClose={() => setAdding(false)} title="Add an issuer" size="lg">

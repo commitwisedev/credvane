@@ -6,7 +6,6 @@ import dev.credvane.org.OrganizationUser;
 import dev.credvane.org.Principal;
 import dev.credvane.support.ApiTestSupport;
 import dev.credvane.support.TestAuthenticationFetcher;
-import io.micronaut.context.annotation.Property;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpStatus;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;

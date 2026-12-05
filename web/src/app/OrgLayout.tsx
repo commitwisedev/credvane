@@ -33,7 +33,7 @@ import {
   IconUserPlus,
   IconUsers,
 } from '@tabler/icons-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation, useSearchParams } from 'react-router';
 import { ApiError } from '../api/client';
 import { useOrgContext } from '../api/hooks';
@@ -110,7 +110,12 @@ function Shell() {
         <AppShell.Section grow component={ScrollArea}>
           <Stack gap={2}>
             <NavItem to={link('')} end icon={<IconKey size={18} />} label="Credentials" onNavigate={close} />
-            <NavItem to={link('/tokens')} icon={<IconArrowsExchange size={18} />} label="Exchange tokens" onNavigate={close} />
+            <NavItem
+              to={link('/tokens')}
+              icon={<IconArrowsExchange size={18} />}
+              label="Exchange tokens"
+              onNavigate={close}
+            />
           </Stack>
           {ctx.admin && (
             <>
@@ -118,28 +123,112 @@ function Shell() {
                 Admin
               </Text>
               <Stack gap={2}>
-                <NavGroup label="Identities" icon={<IconRobot size={18} />} childPaths={['/admin/identities', '/admin/issuers']}>
-                  <NavItem to={link('/admin/identities', null)} icon={<IconRobot size={18} />} label="Identities" onNavigate={close} />
-                  <NavItem to={link('/admin/issuers', null)} icon={<IconCertificate size={18} />} label="Issuers" onNavigate={close} />
+                <NavGroup
+                  label="Identities"
+                  icon={<IconRobot size={18} />}
+                  childPaths={['/admin/identities', '/admin/issuers']}
+                >
+                  <NavItem
+                    to={link('/admin/identities', null)}
+                    icon={<IconRobot size={18} />}
+                    label="Identities"
+                    onNavigate={close}
+                  />
+                  <NavItem
+                    to={link('/admin/issuers', null)}
+                    icon={<IconCertificate size={18} />}
+                    label="Issuers"
+                    onNavigate={close}
+                  />
                 </NavGroup>
                 <NavGroup label="Secrets" icon={<IconLock size={18} />} childPaths={['/admin/specs', '/admin/sources']}>
-                  <NavItem to={link('/admin/specs', null)} icon={<IconListDetails size={18} />} label="Specs" onNavigate={close} />
-                  <NavItem to={link('/admin/sources', null)} icon={<IconPlug size={18} />} label="Sources" onNavigate={close} />
+                  <NavItem
+                    to={link('/admin/specs', null)}
+                    icon={<IconListDetails size={18} />}
+                    label="Specs"
+                    onNavigate={close}
+                  />
+                  <NavItem
+                    to={link('/admin/sources', null)}
+                    icon={<IconPlug size={18} />}
+                    label="Sources"
+                    onNavigate={close}
+                  />
                 </NavGroup>
-                <NavItem to={link('/admin/users', null)} icon={<IconUsers size={18} />} label="Users" onNavigate={close} />
-                <NavItem to={link('/admin/access-reviews', null)} icon={<IconChecklist size={18} />} label="Access reviews" onNavigate={close} />
+                <NavItem
+                  to={link('/admin/users', null)}
+                  icon={<IconUsers size={18} />}
+                  label="Users"
+                  onNavigate={close}
+                />
+                <NavItem
+                  to={link('/admin/access-reviews', null)}
+                  icon={<IconChecklist size={18} />}
+                  label="Access reviews"
+                  onNavigate={close}
+                />
                 <NavGroup label="Settings" icon={<IconSettings size={18} />} childPaths={['/admin/settings']}>
-                  <NavItem to={link('/admin/settings/general', null)} icon={<IconBuildingSkyscraper size={18} />} label="General" onNavigate={close} />
-                  <NavItem to={link('/admin/settings/admins', null)} icon={<IconUsers size={18} />} label="Admins" onNavigate={close} />
-                  <NavItem to={link('/admin/settings/secret-store', null)} icon={<IconLock size={18} />} label="Secret store" onNavigate={close} />
-                  <NavItem to={link('/admin/settings/tokens', null)} icon={<IconArrowsExchange size={18} />} label="Exchange tokens" onNavigate={close} />
-                  <NavItem to={link('/admin/settings/provisioning', null)} icon={<IconUserPlus size={18} />} label="Provisioning" onNavigate={close} />
-                  <NavItem to={link('/admin/settings/api-keys', null)} icon={<IconKey size={18} />} label="API keys" onNavigate={close} />
-                  <NavItem to={link('/admin/settings/notifications', null)} icon={<IconBell size={18} />} label="Notifications" onNavigate={close} />
-                  <NavItem to={link('/admin/settings/audit', null)} icon={<IconHistory size={18} />} label="Audit" onNavigate={close} />
+                  <NavItem
+                    to={link('/admin/settings/general', null)}
+                    icon={<IconBuildingSkyscraper size={18} />}
+                    label="General"
+                    onNavigate={close}
+                  />
+                  <NavItem
+                    to={link('/admin/settings/admins', null)}
+                    icon={<IconUsers size={18} />}
+                    label="Admins"
+                    onNavigate={close}
+                  />
+                  <NavItem
+                    to={link('/admin/settings/secret-store', null)}
+                    icon={<IconLock size={18} />}
+                    label="Secret store"
+                    onNavigate={close}
+                  />
+                  <NavItem
+                    to={link('/admin/settings/tokens', null)}
+                    icon={<IconArrowsExchange size={18} />}
+                    label="Exchange tokens"
+                    onNavigate={close}
+                  />
+                  <NavItem
+                    to={link('/admin/settings/provisioning', null)}
+                    icon={<IconUserPlus size={18} />}
+                    label="Provisioning"
+                    onNavigate={close}
+                  />
+                  <NavItem
+                    to={link('/admin/settings/api-keys', null)}
+                    icon={<IconKey size={18} />}
+                    label="API keys"
+                    onNavigate={close}
+                  />
+                  <NavItem
+                    to={link('/admin/settings/notifications', null)}
+                    icon={<IconBell size={18} />}
+                    label="Notifications"
+                    onNavigate={close}
+                  />
+                  <NavItem
+                    to={link('/admin/settings/audit', null)}
+                    icon={<IconHistory size={18} />}
+                    label="Audit"
+                    onNavigate={close}
+                  />
                 </NavGroup>
-                <NavItem to={link('/admin/leaks', null)} icon={<IconAlertTriangle size={18} />} label="Leaks" onNavigate={close} />
-                <NavItem to={link('/admin/audit', null)} icon={<IconHistory size={18} />} label="Audit" onNavigate={close} />
+                <NavItem
+                  to={link('/admin/leaks', null)}
+                  icon={<IconAlertTriangle size={18} />}
+                  label="Leaks"
+                  onNavigate={close}
+                />
+                <NavItem
+                  to={link('/admin/audit', null)}
+                  icon={<IconHistory size={18} />}
+                  label="Audit"
+                  onNavigate={close}
+                />
               </Stack>
             </>
           )}
@@ -236,9 +325,12 @@ function NavGroup({
   const { pathname } = useLocation();
   const active = childPaths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const [opened, setOpened] = useState(active);
-  useEffect(() => {
+  // Open the group when navigation moves into it (adjusting state to a changed prop during render, not in an effect).
+  const [wasActive, setWasActive] = useState(active);
+  if (active !== wasActive) {
+    setWasActive(active);
     if (active) setOpened(true);
-  }, [active]);
+  }
   return (
     <NavLink label={label} leftSection={icon} childrenOffset={28} opened={opened} onChange={setOpened}>
       {children}

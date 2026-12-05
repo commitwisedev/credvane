@@ -83,7 +83,11 @@ export function ProfileSummary({ profile }: { profile: ProfileSettings }) {
             <>
               {profile.contactName}
               {profile.contactName && profile.contactEmail ? ' ' : ''}
-              {profile.contactEmail && <Text span c="dimmed">&lt;{profile.contactEmail}&gt;</Text>}
+              {profile.contactEmail && (
+                <Text span c="dimmed">
+                  &lt;{profile.contactEmail}&gt;
+                </Text>
+              )}
             </>
           ) : (
             none
@@ -192,7 +196,13 @@ export function AdminsSection({
             none
           )}
         </div>
-        <Button variant="subtle" size="xs" leftSection={<IconPencil size={14} />} onClick={onEditGroups} aria-label="Edit admin groups">
+        <Button
+          variant="subtle"
+          size="xs"
+          leftSection={<IconPencil size={14} />}
+          onClick={onEditGroups}
+          aria-label="Edit admin groups"
+        >
           Edit
         </Button>
       </Group>
@@ -436,8 +446,7 @@ function SecretStoreTest() {
           loading={test.isPending}
           onClick={() =>
             test.mutate(undefined, {
-              onError: () =>
-                notifications.show({ color: 'red', message: 'The connectivity test could not be run.' }),
+              onError: () => notifications.show({ color: 'red', message: 'The connectivity test could not be run.' }),
             })
           }
         >
@@ -476,7 +485,16 @@ export function SecretStoreForm({ store, onDone }: { store: SecretStoreSettings;
       onSubmit={form.onSubmit(({ settings, secrets, ...values }) =>
         save.mutate(
           // Backend settings are sent only for a backend.
-          backend ? { ...values, settings: { ...Object.fromEntries(backend.fields.filter((f) => !f.secret).map((f) => [f.name, settingOf(f)])), ...settings }, secrets } : values,
+          backend
+            ? {
+                ...values,
+                settings: {
+                  ...Object.fromEntries(backend.fields.filter((f) => !f.secret).map((f) => [f.name, settingOf(f)])),
+                  ...settings,
+                },
+                secrets,
+              }
+            : values,
           {
             onSuccess: () => {
               notifications.show({ color: 'green', message: 'Secret store saved.' });
@@ -515,7 +533,12 @@ export function SecretStoreForm({ store, onDone }: { store: SecretStoreSettings;
               disabled={locked}
               {...form.getInputProps('uri')}
             />
-            <TextInput label="KV mount" description="A KV version 2 mount." disabled={locked} {...form.getInputProps('mount')} />
+            <TextInput
+              label="KV mount"
+              description="A KV version 2 mount."
+              disabled={locked}
+              {...form.getInputProps('mount')}
+            />
             <PasswordInput
               label="Access token"
               autoComplete="off"
@@ -644,7 +667,6 @@ export function TokensForm({ tokens, onDone }: { tokens: TokenSettings; onDone: 
   );
 }
 
-
 /**
  * SCIM provisioning: the address and token to give the identity provider. Deactivating someone there offboards them
  * here.
@@ -738,8 +760,8 @@ export function ScimSection() {
         {token && (
           <Stack>
             <Text size="sm">
-              In your identity provider, set the SCIM base URL to <Code>{endpoint}</Code> and authenticate with this bearer
-              token.
+              In your identity provider, set the SCIM base URL to <Code>{endpoint}</Code> and authenticate with this
+              bearer token.
             </Text>
             <SecretValue value={token} />
             <Alert color="yellow" title="Copy it now">
@@ -897,6 +919,7 @@ function CreateApiKeyForm({ onDone, onCreated }: { onDone: () => void; onCreated
   return (
     <form
       onSubmit={form.onSubmit((values) => {
+        // oxlint-disable-next-line react/purity -- runs on submit, not during render
         const expiresAt = new Date(Date.now() + Number(values.days) * 24 * 60 * 60 * 1000).toISOString();
         create.mutate(
           { name: values.name, expiresAt, scope: values.scope },

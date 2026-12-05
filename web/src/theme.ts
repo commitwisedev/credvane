@@ -4,12 +4,30 @@ const font = '"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, san
 
 // Deep teal. Shade 7 (#0f766e) is the light-mode accent, shade 5 the dark-mode accent.
 const teal: MantineColorsTuple = [
-  '#e3f4f2', '#c5e8e4', '#9bd6cf', '#6cc2b9', '#41b0a5', '#14b8a6', '#0d9488', '#0f766e', '#115e59', '#134e4a',
+  '#e3f4f2',
+  '#c5e8e4',
+  '#9bd6cf',
+  '#6cc2b9',
+  '#41b0a5',
+  '#14b8a6',
+  '#0d9488',
+  '#0f766e',
+  '#115e59',
+  '#134e4a',
 ];
 
 // Cool slate neutrals with a faint teal bias, for the dark surfaces.
 const dark: MantineColorsTuple = [
-  '#e3ebeb', '#b9c6c7', '#92a3a5', '#6f8284', '#4f6567', '#35484a', '#233031', '#141c1d', '#0d1415', '#080d0e',
+  '#e3ebeb',
+  '#b9c6c7',
+  '#92a3a5',
+  '#6f8284',
+  '#4f6567',
+  '#35484a',
+  '#233031',
+  '#141c1d',
+  '#0d1415',
+  '#080d0e',
 ];
 
 export const theme = createTheme({

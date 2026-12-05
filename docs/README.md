@@ -61,4 +61,5 @@ applications read credentials.
 - [Architecture](develop/architecture.md): how the service and the web app are structured.
 - [Design](develop/design.md): goals, the data model and the decisions behind it.
 - [Implementation](develop/implementation.md): what is built, mapped to the code, and decisions made while building.
+- [Code style](develop/code-style.md): how code is written here, and the checks that hold it there.
 

@@ -131,7 +131,9 @@ export function missingClaims(family: IssuerFamily, f: TrustFields): string | nu
     case 'kubernetes':
       return f.namespace.trim() && f.serviceAccount.trim() ? null : 'the namespace and service account';
     case 'generic':
-      return Object.values(parseClaims(f.claims)).some((v) => v.replace(/\*/g, '').trim()) ? null : 'at least one specific claim';
+      return Object.values(parseClaims(f.claims)).some((v) => v.replace(/\*/g, '').trim())
+        ? null
+        : 'at least one specific claim';
   }
 }
 
@@ -188,7 +190,12 @@ export function parseClaims(text: string): Record<string, string> {
  * is Credvane's address, where the credential is read; {@code specKey} the credential to read. GitHub Enterprise uses
  * the same workflow as GitHub; a generic issuer gets a neutral example.
  */
-export function snippet(family: IssuerFamily, audience: string, origin: string, specKey: string): { title: string; code: string } {
+export function snippet(
+  family: IssuerFamily,
+  audience: string,
+  origin: string,
+  specKey: string,
+): { title: string; code: string } {
   const url = `${origin.replace(/\/+$/, '')}/api/v1/credentials/${specKey}`;
   switch (family) {
     case 'github':

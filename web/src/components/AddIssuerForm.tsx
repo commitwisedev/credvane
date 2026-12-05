@@ -14,12 +14,48 @@ const ISSUER_FAMILIES: {
   placeholder: string;
   hint: string;
 }[] = [
-  { value: 'gitea', label: 'Gitea', urlLabel: 'Instance address', placeholder: 'https://gitea.example.com', hint: 'The issuer is the instance address + /api/actions/oidc.' },
-  { value: 'forgejo', label: 'Forgejo', urlLabel: 'Instance address', placeholder: 'https://codeberg.org', hint: 'The issuer is the instance address + /api/actions.' },
-  { value: 'github-enterprise', label: 'GitHub Enterprise Server', urlLabel: 'Instance address', placeholder: 'https://github.example.com', hint: 'The issuer is the instance address + /_services/token.' },
-  { value: 'gitlab', label: 'GitLab (self-managed)', urlLabel: 'Instance address', placeholder: 'https://gitlab.example.com', hint: 'The issuer is the instance address itself.' },
-  { value: 'kubernetes', label: 'Kubernetes cluster', urlLabel: 'Cluster issuer URL', placeholder: 'https://oidc.example.com', hint: "The cluster's service-account issuer: kubectl get --raw /.well-known/openid-configuration shows it." },
-  { value: 'generic', label: 'Another OIDC issuer', urlLabel: 'Issuer URL', placeholder: 'https://keycloak.example.com/realms/ci', hint: "The issuer exactly as it is in the token's iss claim (Keycloak, a cloud workload identity, ...)." },
+  {
+    value: 'gitea',
+    label: 'Gitea',
+    urlLabel: 'Instance address',
+    placeholder: 'https://gitea.example.com',
+    hint: 'The issuer is the instance address + /api/actions/oidc.',
+  },
+  {
+    value: 'forgejo',
+    label: 'Forgejo',
+    urlLabel: 'Instance address',
+    placeholder: 'https://codeberg.org',
+    hint: 'The issuer is the instance address + /api/actions.',
+  },
+  {
+    value: 'github-enterprise',
+    label: 'GitHub Enterprise Server',
+    urlLabel: 'Instance address',
+    placeholder: 'https://github.example.com',
+    hint: 'The issuer is the instance address + /_services/token.',
+  },
+  {
+    value: 'gitlab',
+    label: 'GitLab (self-managed)',
+    urlLabel: 'Instance address',
+    placeholder: 'https://gitlab.example.com',
+    hint: 'The issuer is the instance address itself.',
+  },
+  {
+    value: 'kubernetes',
+    label: 'Kubernetes cluster',
+    urlLabel: 'Cluster issuer URL',
+    placeholder: 'https://oidc.example.com',
+    hint: "The cluster's service-account issuer: kubectl get --raw /.well-known/openid-configuration shows it.",
+  },
+  {
+    value: 'generic',
+    label: 'Another OIDC issuer',
+    urlLabel: 'Issuer URL',
+    placeholder: 'https://keycloak.example.com/realms/ci',
+    hint: "The issuer exactly as it is in the token's iss claim (Keycloak, a cloud workload identity, ...).",
+  },
 ];
 
 /**
@@ -47,7 +83,13 @@ export function AddIssuerForm({ onDone }: { onDone: (created?: Issuer) => void }
       )}
     >
       <Stack>
-        <TextInput label="Name" required data-autofocus placeholder="Self-hosted Gitea" {...form.getInputProps('name')} />
+        <TextInput
+          label="Name"
+          required
+          data-autofocus
+          placeholder="Self-hosted Gitea"
+          {...form.getInputProps('name')}
+        />
         <Select
           label="Platform"
           allowDeselect={false}

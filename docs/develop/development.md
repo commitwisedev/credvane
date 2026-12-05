@@ -126,7 +126,7 @@ mise exec -- pnpm dev
 ```
 
 Vite serves `http://localhost:5173` and forwards API calls and sign-in redirects to the backend on port 9091
-(`CREDVANE_BACKEND` points it elsewhere). Sign in through `http://localhost:9091` first if the redirect URI in
+(`CREDVANE_BACKEND` points it elsewhere; `CREDVANE_DEV_HOSTS` lists other host names it answers to, comma separated). Sign in through `http://localhost:9091` first if the redirect URI in
 Keycloak only lists that address.
 
 `pnpm build`, `pnpm typecheck` and `pnpm test` work on their own too.

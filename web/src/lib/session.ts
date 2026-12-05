@@ -1,4 +1,3 @@
-
 /** Where the person was before signing in, kept per tab so they return to the exact page afterwards. */
 const RETURN_KEY = 'credvane:returnTo';
 

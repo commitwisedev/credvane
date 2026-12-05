@@ -10,7 +10,6 @@ import dev.credvane.org.Organization;
 import dev.credvane.org.OrganizationUser;
 import dev.credvane.org.OrganizationUserRepository;
 import dev.credvane.org.Principal;
-import dev.credvane.source.Capability;
 import dev.credvane.source.CredentialSource;
 import dev.credvane.source.SourceConfigService;
 import dev.credvane.source.SourceRegistry;

@@ -16,23 +16,43 @@ export function ClaimFields({
   fields: TrustFields;
   set: (k: keyof TrustFields) => (v: string) => void;
 }) {
-  const text = (key: keyof TrustFields, label: string, props: { placeholder?: string; description?: string; required?: boolean } = {}) => (
-    <TextInput key={key} label={label} value={fields[key]} onChange={(e) => set(key)(e.currentTarget.value)} {...props} />
+  const text = (
+    key: keyof TrustFields,
+    label: string,
+    props: { placeholder?: string; description?: string; required?: boolean } = {},
+  ) => (
+    <TextInput
+      key={key}
+      label={label}
+      value={fields[key]}
+      onChange={(e) => set(key)(e.currentTarget.value)}
+      {...props}
+    />
   );
   switch (family) {
     case 'github':
     case 'github-enterprise':
       return (
         <Stack gap="xs">
-          {text('repository', 'Repository', { placeholder: 'example-org/api', description: 'owner/name', required: true })}
-          {text('branch', 'Branch', { description: 'A branch name, `*` or empty for any branch. Ignored when an environment is given.' })}
+          {text('repository', 'Repository', {
+            placeholder: 'example-org/api',
+            description: 'owner/name',
+            required: true,
+          })}
+          {text('branch', 'Branch', {
+            description: 'A branch name, `*` or empty for any branch. Ignored when an environment is given.',
+          })}
           {text('environment', 'Environment (optional)', { description: 'Only jobs that run in this environment.' })}
         </Stack>
       );
     case 'gitlab':
       return (
         <Stack gap="xs">
-          {text('projectPath', 'Project path', { placeholder: 'example-org/api', description: 'group/project', required: true })}
+          {text('projectPath', 'Project path', {
+            placeholder: 'example-org/api',
+            description: 'group/project',
+            required: true,
+          })}
           {text('branch', 'Branch', { description: 'A branch name, `*` or empty for any branch.' })}
         </Stack>
       );
@@ -40,7 +60,11 @@ export function ClaimFields({
     case 'gitea':
       return (
         <Stack gap="xs">
-          {text('repository', 'Repository', { placeholder: 'example-org/api', description: 'owner/name', required: true })}
+          {text('repository', 'Repository', {
+            placeholder: 'example-org/api',
+            description: 'owner/name',
+            required: true,
+          })}
           {text('branch', 'Branch', { description: 'A branch name, `*` or empty for any branch.' })}
         </Stack>
       );

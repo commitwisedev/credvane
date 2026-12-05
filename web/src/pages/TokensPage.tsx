@@ -106,7 +106,11 @@ export function TokensPage({ embedded = false }: { embedded?: boolean }) {
                                 revoke.mutate(token.id, {
                                   onSuccess: () => notifications.show({ color: 'green', message: 'Token revoked.' }),
                                   onError: (error) =>
-                                    notifications.show({ color: 'red', title: 'Could not revoke', message: error.message }),
+                                    notifications.show({
+                                      color: 'red',
+                                      title: 'Could not revoke',
+                                      message: error.message,
+                                    }),
                                 })
                               }
                             >
@@ -173,7 +177,9 @@ function CreateTokenForm({
   const { as } = useOrg();
   const specs = useChoosableSpecs();
   const create = useCreateToken(as);
-  const form = useForm({ initialValues: { application: '', specIds: [] as string[], hours: Math.min(defaultHours, maxHours) } });
+  const form = useForm({
+    initialValues: { application: '', specIds: [] as string[], hours: Math.min(defaultHours, maxHours) },
+  });
 
   return (
     <QueryState query={specs}>
@@ -183,7 +189,12 @@ function CreateTokenForm({
         ) : (
           <form onSubmit={form.onSubmit((values) => create.mutate(values, { onSuccess: onCreated }))}>
             <Stack>
-              <TextInput label="Application" placeholder="e.g. ci-pipeline" required {...form.getInputProps('application')} />
+              <TextInput
+                label="Application"
+                placeholder="e.g. ci-pipeline"
+                required
+                {...form.getInputProps('application')}
+              />
               <MultiSelect
                 label="Credentials it may read"
                 placeholder={form.values.specIds.length === 0 ? 'Choose credentials' : undefined}
@@ -289,7 +300,11 @@ function CliSessionsSection() {
                               revoke.mutate(session.id, {
                                 onSuccess: () => notifications.show({ color: 'green', message: 'Session ended.' }),
                                 onError: (error) =>
-                                  notifications.show({ color: 'red', title: 'Could not end it', message: error.message }),
+                                  notifications.show({
+                                    color: 'red',
+                                    title: 'Could not end it',
+                                    message: error.message,
+                                  }),
                               })
                             }
                           >

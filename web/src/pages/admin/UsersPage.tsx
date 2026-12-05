@@ -1,4 +1,18 @@
-import { Alert, Badge, Button, Checkbox, Code, Group, List, Modal, Stack, Table, Text, TextInput, Title } from '@mantine/core';
+import {
+  Alert,
+  Badge,
+  Button,
+  Checkbox,
+  Code,
+  Group,
+  List,
+  Modal,
+  Stack,
+  Table,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { IconPlus } from '@tabler/icons-react';
@@ -42,24 +56,24 @@ export function UsersPage() {
         {(all) => {
           const rows = all.filter((u) => !u.identity);
           return (
-          <Table.ScrollContainer minWidth={720}>
-            <Table verticalSpacing="sm" highlightOnHover>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Name</Table.Th>
-                  <Table.Th>Email</Table.Th>
-                  <Table.Th>Role</Table.Th>
-                  <Table.Th>Status</Table.Th>
-                  <Table.Th />
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {rows.map((user) => (
-                  <UserRow key={user.id} user={user} />
-                ))}
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
+            <Table.ScrollContainer minWidth={720}>
+              <Table verticalSpacing="sm" highlightOnHover>
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>Name</Table.Th>
+                    <Table.Th>Email</Table.Th>
+                    <Table.Th>Role</Table.Th>
+                    <Table.Th>Status</Table.Th>
+                    <Table.Th />
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {rows.map((user) => (
+                    <UserRow key={user.id} user={user} />
+                  ))}
+                </Table.Tbody>
+              </Table>
+            </Table.ScrollContainer>
           );
         }}
       </QueryState>
@@ -87,8 +101,8 @@ function AddPersonForm({ onDone }: { onDone: () => void }) {
     >
       <Stack>
         <Text size="sm" c="dimmed">
-          They can sign in once you add them. People whose email matches the organization's domain, if one is set, can also
-          join on their own.
+          They can sign in once you add them. People whose email matches the organization's domain, if one is set, can
+          also join on their own.
         </Text>
         <TextInput label="Email" type="email" required data-autofocus {...form.getInputProps('email')} />
         <TextInput label="Name (optional)" {...form.getInputProps('name')} />
@@ -122,21 +136,34 @@ function UserRow({ user }: { user: User }) {
       </Table.Td>
       <Table.Td>
         <Group gap="xs" justify="flex-end" wrap="nowrap">
-          <Button size="compact-sm" variant="default" onClick={() => setShowImpact(true)} aria-label={`Impact of ${user.name}`}>
+          <Button
+            size="compact-sm"
+            variant="default"
+            onClick={() => setShowImpact(true)}
+            aria-label={`Impact of ${user.name}`}
+          >
             Impact
           </Button>
-          {(
+          {
             <Button
               size="compact-sm"
               variant="default"
               loading={setAdmin.isPending}
-              onClick={() => setAdmin.mutate({ id: user.id, admin: !user.admin }, { onError: fail('Could not change role') })}
+              onClick={() =>
+                setAdmin.mutate({ id: user.id, admin: !user.admin }, { onError: fail('Could not change role') })
+              }
             >
               {user.admin ? 'Remove admin' : 'Make admin'}
             </Button>
-          )}
+          }
           {offboardable ? (
-            <Button size="compact-sm" color="red" variant="light" onClick={() => setOffboarding(true)} aria-label={`Offboard ${user.name}`}>
+            <Button
+              size="compact-sm"
+              color="red"
+              variant="light"
+              onClick={() => setOffboarding(true)}
+              aria-label={`Offboard ${user.name}`}
+            >
               Offboard
             </Button>
           ) : (
@@ -155,18 +182,41 @@ function UserRow({ user }: { user: User }) {
             </Button>
           )}
           {!user.active && (
-            <Button size="compact-sm" variant="default" onClick={() => setShowReport(true)} aria-label={`Offboarding report for ${user.name}`}>
+            <Button
+              size="compact-sm"
+              variant="default"
+              onClick={() => setShowReport(true)}
+              aria-label={`Offboarding report for ${user.name}`}
+            >
               Report
             </Button>
           )}
         </Group>
-        <Modal opened={showImpact} onClose={() => setShowImpact(false)} title={`What depends on ${user.name}`} size="xl" centered>
+        <Modal
+          opened={showImpact}
+          onClose={() => setShowImpact(false)}
+          title={`What depends on ${user.name}`}
+          size="xl"
+          centered
+        >
           {showImpact && <ImpactView userId={user.id} />}
         </Modal>
-        <Modal opened={offboarding} onClose={() => setOffboarding(false)} title={`Offboard ${user.name}`} size="xl" centered>
+        <Modal
+          opened={offboarding}
+          onClose={() => setOffboarding(false)}
+          title={`Offboard ${user.name}`}
+          size="xl"
+          centered
+        >
           {offboarding && <OffboardFlow userId={user.id} name={user.name} onDone={() => setOffboarding(false)} />}
         </Modal>
-        <Modal opened={showReport} onClose={() => setShowReport(false)} title={`Offboarding of ${user.name}`} size="xl" centered>
+        <Modal
+          opened={showReport}
+          onClose={() => setShowReport(false)}
+          title={`Offboarding of ${user.name}`}
+          size="xl"
+          centered
+        >
           {showReport && <ReportHistory userId={user.id} />}
         </Modal>
       </Table.Td>
@@ -182,9 +232,9 @@ function ImpactView({ userId }: { userId: string }) {
       {(data) => (
         <Stack>
           <Text size="sm">
-            {data.specs.filter((s) => s.current).length} current credentials,{' '}
-            {data.applications.length} {data.applications.length === 1 ? 'application' : 'applications'} reading them,{' '}
-            {data.activeTokens} active exchange {data.activeTokens === 1 ? 'token' : 'tokens'}.
+            {data.specs.filter((s) => s.current).length} current credentials, {data.applications.length}{' '}
+            {data.applications.length === 1 ? 'application' : 'applications'} reading them, {data.activeTokens} active
+            exchange {data.activeTokens === 1 ? 'token' : 'tokens'}.
           </Text>
           {data.applications.length > 0 && (
             <Group gap={6}>
@@ -258,7 +308,9 @@ function OffboardFlow({ userId, name, onDone }: { userId: string; name: string; 
         <List size="sm" spacing={2}>
           <List.Item>{name} can no longer sign in, and their exchange tokens stop working.</List.Item>
           <List.Item>Their exchange tokens are revoked.</List.Item>
-          <List.Item>Their credentials are revoked in Credvane and, where the source allows it, at the source.</List.Item>
+          <List.Item>
+            Their credentials are revoked in Credvane and, where the source allows it, at the source.
+          </List.Item>
           <List.Item>A report lists what happened and which applications need a new owner.</List.Item>
         </List>
       </Alert>
@@ -314,9 +366,9 @@ function ReportView({ report }: { report: OffboardingReport }) {
       {report.affected.length > 0 && (
         <Alert color="blue" title="Applications that need a new owner">
           <Text size="sm" mb={4}>
-            These read {report.userName}&apos;s credentials and have stopped. Give each spec to an identity (Identities → New
-            identity, then add a value on its Credentials tab and an exchange token or trust policy on its Access tab), or to
-            another person.
+            These read {report.userName}&apos;s credentials and have stopped. Give each spec to an identity (Identities
+            → New identity, then add a value on its Credentials tab and an exchange token or trust policy on its Access
+            tab), or to another person.
           </Text>
           <List size="sm" spacing={2}>
             {report.affected.map((a) => (

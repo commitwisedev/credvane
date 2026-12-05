@@ -452,7 +452,13 @@ export interface LeakReport {
     revocable: boolean;
     dependents: Dependent[];
   }[];
-  token: { tokenId: string; application: string; status: 'ACTIVE' | 'EXPIRED' | 'REVOKED'; ownerId: string; ownerName: string } | null;
+  token: {
+    tokenId: string;
+    application: string;
+    status: 'ACTIVE' | 'EXPIRED' | 'REVOKED';
+    ownerId: string;
+    ownerName: string;
+  } | null;
 }
 
 /** A workload identity trust policy: which OIDC tokens are exchanged for what. */
@@ -635,14 +641,7 @@ export type ReviewScope = 'ALL' | 'SOURCE';
 export type DeadlineAction = 'REVOKE' | 'FLAG';
 export type ReviewStatus = 'OPEN' | 'CLOSED' | 'CANCELLED';
 export type ReviewItemStatus =
-  | 'PENDING'
-  | 'CONFIRMED'
-  | 'REVOKED'
-  | 'AUTO_REVOKED'
-  | 'FLAGGED'
-  | 'GONE'
-  | 'ERROR'
-  | 'CANCELLED';
+  'PENDING' | 'CONFIRMED' | 'REVOKED' | 'AUTO_REVOKED' | 'FLAGGED' | 'GONE' | 'ERROR' | 'CANCELLED';
 
 export interface AccessReview {
   id: string;

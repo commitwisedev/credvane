@@ -1,4 +1,17 @@
-import { Accordion, Alert, Anchor, Badge, Button, Group, List, PasswordInput, Select, Stack, Table, Text } from '@mantine/core';
+import {
+  Accordion,
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Group,
+  List,
+  PasswordInput,
+  Select,
+  Stack,
+  Table,
+  Text,
+} from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { IconPlus } from '@tabler/icons-react';
@@ -309,7 +322,8 @@ function ValueRow({ value: credential, current }: { value: Credential; current: 
               onClick={() =>
                 reveal.mutate(credential.id, {
                   onSuccess: (result) => setValue(result.value),
-                  onError: (error) => notifications.show({ color: 'red', title: 'Could not reveal', message: error.message }),
+                  onError: (error) =>
+                    notifications.show({ color: 'red', title: 'Could not reveal', message: error.message }),
                 })
               }
             >
@@ -335,7 +349,8 @@ function ValueRow({ value: credential, current }: { value: Credential; current: 
                 setValue(null);
                 notifications.show({ color: 'green', message: 'Value revoked.' });
               },
-              onError: (error) => notifications.show({ color: 'red', title: 'Could not revoke', message: error.message }),
+              onError: (error) =>
+                notifications.show({ color: 'red', title: 'Could not revoke', message: error.message }),
             })
           }
         >
@@ -442,7 +457,12 @@ function AddCredentialForm({ presetSpecId, onDone }: { presetSpecId: string | nu
               )}
               <FormError error={submit.error} />
             </Stack>
-            <ModalActions submitLabel="Submit" loading={submit.isPending} disabled={!specId || !guide.data} onCancel={onDone} />
+            <ModalActions
+              submitLabel="Submit"
+              loading={submit.isPending}
+              disabled={!specId || !guide.data}
+              onCancel={onDone}
+            />
           </form>
         )
       }
@@ -458,7 +478,9 @@ function HeldAddress({ credential }: { credential: Credential }) {
   const { as } = useOrg();
   const confirm = useConfirmDestination(as);
   const [asking, setAsking] = useState(false);
-  const where = credential.destinationHosts.length ? credential.destinationHosts.join(', ') : "the source's built-in address";
+  const where = credential.destinationHosts.length
+    ? credential.destinationHosts.join(', ')
+    : "the source's built-in address";
   return (
     <Alert color="yellow" title="Its source's address changed" mb="md">
       <Text size="sm">
@@ -484,7 +506,8 @@ function HeldAddress({ credential }: { credential: Credential }) {
               setAsking(false);
               notifications.show({ color: 'green', message: 'Confirmed. Credvane checks it at the new address now.' });
             },
-            onError: (error) => notifications.show({ color: 'red', title: 'Could not confirm', message: error.message }),
+            onError: (error) =>
+              notifications.show({ color: 'red', title: 'Could not confirm', message: error.message }),
           })
         }
       >

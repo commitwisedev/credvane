@@ -21,7 +21,10 @@ const f = (over: Partial<TrustFields>): TrustFields => ({ ...emptyFields, ...ove
 
 describe('buildClaims', () => {
   it('builds GitHub claims from repository, branch and environment', () => {
-    expect(buildClaims('github', f({ repository: 'acme/api', branch: 'main' }))).toEqual({ repository: 'acme/api', ref: 'refs/heads/main' });
+    expect(buildClaims('github', f({ repository: 'acme/api', branch: 'main' }))).toEqual({
+      repository: 'acme/api',
+      ref: 'refs/heads/main',
+    });
     expect(buildClaims('github', f({ repository: 'acme/api', branch: '*' }))).toEqual({ repository: 'acme/api' });
     expect(buildClaims('github', f({ repository: 'acme/api', branch: '' }))).toEqual({ repository: 'acme/api' });
     expect(buildClaims('github', f({ repository: 'acme/api', branch: 'main', environment: 'production' }))).toEqual({
@@ -37,9 +40,15 @@ describe('buildClaims', () => {
   });
 
   it('builds GitLab, Forgejo, Gitea, Kubernetes and generic claims', () => {
-    expect(buildClaims('gitlab', f({ projectPath: 'acme/api', branch: 'main' }))).toEqual({ project_path: 'acme/api', ref: 'main' });
+    expect(buildClaims('gitlab', f({ projectPath: 'acme/api', branch: 'main' }))).toEqual({
+      project_path: 'acme/api',
+      ref: 'main',
+    });
     expect(buildClaims('forgejo', f({ repository: 'acme/api', branch: '*' }))).toEqual({ repository: 'acme/api' });
-    expect(buildClaims('gitea', f({ repository: 'acme/api', branch: 'main' }))).toEqual({ repository: 'acme/api', ref: 'refs/heads/main' });
+    expect(buildClaims('gitea', f({ repository: 'acme/api', branch: 'main' }))).toEqual({
+      repository: 'acme/api',
+      ref: 'refs/heads/main',
+    });
     expect(buildClaims('kubernetes', f({ namespace: 'payments', serviceAccount: 'api' }))).toEqual({
       sub: 'system:serviceaccount:payments:api',
     });
@@ -90,7 +99,9 @@ describe('familyFromIssuer / familyFromPolicy', () => {
   });
 
   it('spots Kubernetes from a lone service-account subject', () => {
-    expect(familyFromPolicy('https://k8s.example.com', { sub: 'system:serviceaccount:payments:api' })).toBe('kubernetes');
+    expect(familyFromPolicy('https://k8s.example.com', { sub: 'system:serviceaccount:payments:api' })).toBe(
+      'kubernetes',
+    );
     expect(familyFromPolicy('https://k8s.example.com', { sub: 'not-a-sa' })).toBe('generic');
     expect(familyFromPolicy('https://keycloak.example.com', { team: 'x' })).toBe('generic');
     // The issuer URL wins over the claim heuristic.
@@ -105,16 +116,31 @@ describe('familyFromIssuer / familyFromPolicy', () => {
 
 describe('snippets', () => {
   it('produces a snippet with the audience and read URL for every family', () => {
-    const families: IssuerFamily[] = ['github', 'github-enterprise', 'gitlab', 'forgejo', 'gitea', 'kubernetes', 'generic'];
+    const families: IssuerFamily[] = [
+      'github',
+      'github-enterprise',
+      'gitlab',
+      'forgejo',
+      'gitea',
+      'kubernetes',
+      'generic',
+    ];
     for (const family of families) {
-      const { code } = snippet(family, 'https://credvane.example.com/w/id1', 'https://credvane.example.com/', 'deploy-key');
+      const { code } = snippet(
+        family,
+        'https://credvane.example.com/w/id1',
+        'https://credvane.example.com/',
+        'deploy-key',
+      );
       expect(code).toContain('https://credvane.example.com/api/v1/credentials/deploy-key');
       expect(code).not.toContain('//api/v1'); // the trailing slash on origin is trimmed
     }
   });
 
   it('gives GitHub Enterprise the GitHub Actions workflow', () => {
-    expect(snippet('github-enterprise', 'aud', 'https://c.example.com', 'k').title).toBe('In the GitHub Actions workflow');
+    expect(snippet('github-enterprise', 'aud', 'https://c.example.com', 'k').title).toBe(
+      'In the GitHub Actions workflow',
+    );
   });
 
   it('puts the audience where each platform wants it', () => {

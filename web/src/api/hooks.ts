@@ -165,7 +165,9 @@ export function useSaveWorkload() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ id, ...input }: Omit<TrustPolicy, 'id'> & { id?: string }) =>
-      id ? api.put<TrustPolicy>(`/api/admin/workloads/${id}`, input) : api.post<TrustPolicy>('/api/admin/workloads', input),
+      id
+        ? api.put<TrustPolicy>(`/api/admin/workloads/${id}`, input)
+        : api.post<TrustPolicy>('/api/admin/workloads', input),
     onSuccess: () => {
       client.invalidateQueries({ queryKey: ['admin', 'workloads'] });
       client.invalidateQueries({ queryKey: keys.identities() });

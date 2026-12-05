@@ -119,7 +119,12 @@ export function SourcesPage() {
           }}
         />
       </FormModal>
-      <FormModal opened={editing !== null} onClose={() => setEditing(null)} title={`Configure ${editing?.name ?? ''}`} size="lg">
+      <FormModal
+        opened={editing !== null}
+        onClose={() => setEditing(null)}
+        title={`Configure ${editing?.name ?? ''}`}
+        size="lg"
+      >
         {editing && <ProviderForm source={editing} onDone={() => setEditing(null)} />}
       </FormModal>
       <ConfirmModal
@@ -198,12 +203,7 @@ function AddApiKeyProviderForm({ onDone }: { onDone: (created: Source | null) =>
                 required
                 {...form.getInputProps('key')}
               />
-              <TextInput
-                label="Name"
-                required={!preset}
-                placeholder={preset?.name}
-                {...form.getInputProps('name')}
-              />
+              <TextInput label="Name" required={!preset} placeholder={preset?.name} {...form.getInputProps('name')} />
               <FormError error={create.error} />
             </Stack>
             <ModalActions submitLabel="Add source" loading={create.isPending} onCancel={() => onDone(null)} />

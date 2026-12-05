@@ -118,9 +118,7 @@ function ReviewDetail({ detail }: { detail: AccessReviewDetail }) {
               </List>
             </Alert>
           )}
-          {summary.unanswered.length > 0 && (
-            <Text size="sm">Did not answer: {summary.unanswered.join(', ')}</Text>
-          )}
+          {summary.unanswered.length > 0 && <Text size="sm">Did not answer: {summary.unanswered.join(', ')}</Text>}
         </Paper>
       )}
 
@@ -263,7 +261,7 @@ function AnswerForm({ item, onDone }: { item: ReviewItem; onDone: () => void }) 
         )}
         <Textarea
           label="Note"
-          description={forPerson ? "Required when you answer for someone else." : 'Optional.'}
+          description={forPerson ? 'Required when you answer for someone else.' : 'Optional.'}
           value={note}
           onChange={(e) => setNote(e.currentTarget.value)}
           data-autofocus

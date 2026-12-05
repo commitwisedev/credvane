@@ -9,12 +9,38 @@ import { mockApi, renderApp } from '../../test/utils';
 import { IdentitiesPage, accessSummary } from './IdentitiesPage';
 
 const admin: Context = {
-  orgName: 'Acme', orgCode: 'acme', userName: 'Root', admin: true, acting: null,
-  contactName: null, contactEmail: null, openNotices: 0, version: '0.1.0', sourceUrl: 'https://github.com/commitwisedev/credvane',
+  orgName: 'Acme',
+  orgCode: 'acme',
+  userName: 'Root',
+  admin: true,
+  acting: null,
+  contactName: null,
+  contactEmail: null,
+  openNotices: 0,
+  version: '0.1.0',
+  sourceUrl: 'https://github.com/commitwisedev/credvane',
 };
-const spec = { id: 's1', name: 'Deploy key', key: 'deploy-key', source: 'apikey', description: null, instructions: null, scopes: [], allowUnverified: true, revokeReplaced: true };
+const spec = {
+  id: 's1',
+  name: 'Deploy key',
+  key: 'deploy-key',
+  source: 'apikey',
+  description: null,
+  instructions: null,
+  scopes: [],
+  allowUnverified: true,
+  revokeReplaced: true,
+};
 const identity = (over: Partial<Identity> = {}): Identity => ({
-  id: 'i1', name: 'api-deploy', active: true, createdAt: '2026-11-16T10:00:00Z', credentials: 1, trustPolicies: 2, activeTokens: 1, warnings: [], ...over,
+  id: 'i1',
+  name: 'api-deploy',
+  active: true,
+  createdAt: '2026-11-16T10:00:00Z',
+  credentials: 1,
+  trustPolicies: 2,
+  activeTokens: 1,
+  warnings: [],
+  ...over,
 });
 
 function page() {
@@ -40,8 +66,20 @@ describe('identities list', () => {
       'GET /api/admin/identities': [
         identity(),
         identity({
-          id: 'i2', name: 'billing', active: false, credentials: 0, trustPolicies: 0, activeTokens: 0,
-          warnings: [{ code: 'POLICY_IDENTITY_OFF', message: 'Trust policy x is enabled, but billing is deactivated.', policyId: 'p1', specId: null }],
+          id: 'i2',
+          name: 'billing',
+          active: false,
+          credentials: 0,
+          trustPolicies: 0,
+          activeTokens: 0,
+          warnings: [
+            {
+              code: 'POLICY_IDENTITY_OFF',
+              message: 'Trust policy x is enabled, but billing is deactivated.',
+              policyId: 'p1',
+              specId: null,
+            },
+          ],
         }),
       ],
     });
@@ -79,13 +117,46 @@ describe('the guided flow', () => {
       'GET /api/admin/identities': [],
       'GET /api/specs': [spec],
       'GET /api/admin/issuers': [
-        { id: 'github', name: 'GitHub Actions', family: 'github', baseUrl: null, url: 'https://token.actions.githubusercontent.com', builtIn: true },
-        { id: 'gitlab', name: 'GitLab CI (gitlab.com)', family: 'gitlab', baseUrl: null, url: 'https://gitlab.com', builtIn: true },
-        { id: 'f1', name: 'Self hosted Forgejo', family: 'forgejo', baseUrl: 'https://forge.example.com', url: 'https://forge.example.com/api/actions', builtIn: false },
+        {
+          id: 'github',
+          name: 'GitHub Actions',
+          family: 'github',
+          baseUrl: null,
+          url: 'https://token.actions.githubusercontent.com',
+          builtIn: true,
+        },
+        {
+          id: 'gitlab',
+          name: 'GitLab CI (gitlab.com)',
+          family: 'gitlab',
+          baseUrl: null,
+          url: 'https://gitlab.com',
+          builtIn: true,
+        },
+        {
+          id: 'f1',
+          name: 'Self hosted Forgejo',
+          family: 'forgejo',
+          baseUrl: 'https://forge.example.com',
+          url: 'https://forge.example.com/api/actions',
+          builtIn: false,
+        },
       ],
       'POST /api/admin/identities': identity({
-        id: 'new1', name: 'api-deploy', credentials: 0, trustPolicies: 1, activeTokens: 0,
-        warnings: [{ code: 'POLICY_SPEC_NOT_HELD', message: 'Trust policy api-deploy may read Deploy key, but api-deploy holds no active credential for it, so a workload gets a 404.', policyId: 'p1', specId: 's1' }],
+        id: 'new1',
+        name: 'api-deploy',
+        credentials: 0,
+        trustPolicies: 1,
+        activeTokens: 0,
+        warnings: [
+          {
+            code: 'POLICY_SPEC_NOT_HELD',
+            message:
+              'Trust policy api-deploy may read Deploy key, but api-deploy holds no active credential for it, so a workload gets a 404.',
+            policyId: 'p1',
+            specId: 's1',
+          },
+        ],
       }),
     });
     page();
@@ -133,7 +204,10 @@ describe('the guided flow', () => {
     expect(snippet).toHaveTextContent('Authorization: Bearer');
     // And what is still to do.
     expect(within(dialog).getByText(/holds no active credential for it/)).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: 'Open api-deploy' })).toHaveAttribute('href', '/admin/identities/new1');
+    expect(within(dialog).getByRole('link', { name: 'Open api-deploy' })).toHaveAttribute(
+      'href',
+      '/admin/identities/new1',
+    );
   });
 
   it('builds the trust against a configured issuer picked by name', async () => {
@@ -144,7 +218,9 @@ describe('the guided flow', () => {
     await userEvent.type(await within(dialog).findByLabelText(/^repository/i), 'acme/api');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Create identity' }));
     await waitFor(() => expect(calls.some((c) => c.key === 'POST /api/admin/identities')).toBe(true));
-    const trust = (calls.find((c) => c.key === 'POST /api/admin/identities')?.body as { trust: Record<string, unknown> }).trust;
+    const trust = (
+      calls.find((c) => c.key === 'POST /api/admin/identities')!.body as { trust: Record<string, unknown> }
+    ).trust;
     // The issuer URL comes from the chosen issuer; its family shapes the claims.
     expect(trust.issuer).toBe('https://forge.example.com/api/actions');
     expect(trust.claims).toEqual({ repository: 'acme/api', ref: 'refs/heads/main' });

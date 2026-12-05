@@ -11,26 +11,68 @@ import { AccessReviewPage } from './AccessReviewPage';
 import { AccessReviewsPage } from './AccessReviewsPage';
 
 const person: Context = {
-  orgName: 'Acme', orgCode: 'acme', userName: 'Alice', admin: false, acting: null,
-  contactName: null, contactEmail: null, openNotices: 0, version: '0.1.0', sourceUrl: 'https://github.com/commitwisedev/credvane',
+  orgName: 'Acme',
+  orgCode: 'acme',
+  userName: 'Alice',
+  admin: false,
+  acting: null,
+  contactName: null,
+  contactEmail: null,
+  openNotices: 0,
+  version: '0.1.0',
+  sourceUrl: 'https://github.com/commitwisedev/credvane',
 };
 const admin: Context = { ...person, userName: 'Root', admin: true };
 
 const credential: Credential = {
-  id: 'c1', specId: 's1', specName: 'Deploy key', source: 'apikey', state: 'ACTIVE', reason: null,
-  verification: 'ATTESTED', sourceSubject: null, lastValidatedAt: null, expiry: null, pending: false, revealable: true,
-  revocable: true, createdAt: '2026-11-01T00:00:00Z', replaced: false, sourceRevocation: null, flaggedIn: null,
+  id: 'c1',
+  specId: 's1',
+  specName: 'Deploy key',
+  source: 'apikey',
+  state: 'ACTIVE',
+  reason: null,
+  verification: 'ATTESTED',
+  sourceSubject: null,
+  lastValidatedAt: null,
+  expiry: null,
+  pending: false,
+  revealable: true,
+  revocable: true,
+  createdAt: '2026-11-01T00:00:00Z',
+  replaced: false,
+  sourceRevocation: null,
+  flaggedIn: null,
   destinationHeld: false,
   destinationHosts: [],
 };
 
 const item: ReviewItem = {
-  id: 'i1', ownerId: 'u1', ownerName: 'Alice', ownerIdentity: false, status: 'PENDING', decidedBy: null,
-  decidedForOwner: false, decidedAt: null, note: null, outcome: null,
+  id: 'i1',
+  ownerId: 'u1',
+  ownerName: 'Alice',
+  ownerIdentity: false,
+  status: 'PENDING',
+  decidedBy: null,
+  decidedForOwner: false,
+  decidedAt: null,
+  note: null,
+  outcome: null,
   snapshot: {
-    ownerName: 'Alice', ownerIdentity: false, specName: 'Deploy key', specKey: 'deploy-key', scopes: [],
-    source: 'apikey', sourceAccount: null, state: 'ACTIVE', stateReason: null, verification: 'ATTESTED', expiry: null,
-    valueCreatedAt: '2026-11-01T00:00:00Z', lastReadAt: null, recentReads: 3, readers: ['ci-pipeline'],
+    ownerName: 'Alice',
+    ownerIdentity: false,
+    specName: 'Deploy key',
+    specKey: 'deploy-key',
+    scopes: [],
+    source: 'apikey',
+    sourceAccount: null,
+    state: 'ACTIVE',
+    stateReason: null,
+    verification: 'ATTESTED',
+    expiry: null,
+    valueCreatedAt: '2026-11-01T00:00:00Z',
+    lastReadAt: null,
+    recentReads: 3,
+    readers: ['ci-pipeline'],
   },
 };
 
@@ -40,9 +82,20 @@ const mine: MyReviewItem[] = [
 
 const detail: AccessReviewDetail = {
   review: {
-    id: 'r1', name: 'Q4', scope: 'ALL', source: null, deadline: '2026-12-09T23:59:00Z', deadlineAction: 'FLAG',
-    status: 'OPEN', startedBy: 'Root', startedAt: '2026-11-25T00:00:00Z', closedBy: null, closedAt: null, items: 1,
-    answered: 0, counts: { PENDING: 1 },
+    id: 'r1',
+    name: 'Q4',
+    scope: 'ALL',
+    source: null,
+    deadline: '2026-12-09T23:59:00Z',
+    deadlineAction: 'FLAG',
+    status: 'OPEN',
+    startedBy: 'Root',
+    startedAt: '2026-11-25T00:00:00Z',
+    closedBy: null,
+    closedAt: null,
+    items: 1,
+    answered: 0,
+    counts: { PENDING: 1 },
   },
   summary: null,
   items: [item],
@@ -109,9 +162,11 @@ describe('owner answering a review', () => {
       'GET /api/access-reviews/mine': mine,
     });
     credentialsPage();
-    await userEvent.click(within(await screen.findByRole('alert', { name: 'Access review' })).getByRole('button', {
-      name: 'Review',
-    }));
+    await userEvent.click(
+      within(await screen.findByRole('alert', { name: 'Access review' })).getByRole('button', {
+        name: 'Review',
+      }),
+    );
     const entry = await screen.findByRole('region', { name: 'Review Deploy key' });
     await userEvent.click(within(entry).getByRole('button', { name: 'Revoke' }));
     expect(await screen.findByText(/ci-pipeline stops working/)).toBeInTheDocument();

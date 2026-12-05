@@ -68,14 +68,14 @@ export function AuditSettingsPage() {
 }
 
 function RetentionSummary({ retention }: { retention: AuditRetention }) {
+  // The time when the summary first rendered: reading the clock during every render is impure.
+  const [now] = useState(() => Date.now());
   return (
     <Table verticalSpacing="xs">
       <Table.Tbody>
-        <Row label="Keep entries">
-          {retention.retentionDays ? `${retention.retentionDays} days` : 'Forever'}
-        </Row>
+        <Row label="Keep entries">{retention.retentionDays ? `${retention.retentionDays} days` : 'Forever'}</Row>
         <Row label="Oldest entry">{retention.oldestEntry ? formatWhen(retention.oldestEntry) : 'None yet'}</Row>
-        {retention.purgeAfter && new Date(retention.purgeAfter) > new Date() && (
+        {retention.purgeAfter && new Date(retention.purgeAfter).getTime() > now && (
           <Row label="First deletion">Not before {formatWhen(retention.purgeAfter)}</Row>
         )}
         {retention.cutoff && (
@@ -169,8 +169,8 @@ function StreamsSection() {
         <div>
           <Title order={4}>Streams</Title>
           <Text size="sm" c="dimmed">
-            Forward audit entries to a SIEM as they happen: over HTTP as JSON lines (Splunk HEC, Vector, Logstash...)
-            or over syslog. Entries are sent about 30 seconds after they are written, at least once each.
+            Forward audit entries to a SIEM as they happen: over HTTP as JSON lines (Splunk HEC, Vector, Logstash...) or
+            over syslog. Entries are sent about 30 seconds after they are written, at least once each.
           </Text>
         </div>
         <Button
@@ -411,7 +411,9 @@ function StreamForm({
               <TextInput label="Header" placeholder="Authorization" {...form.getInputProps('headerName')} />
               <PasswordInput
                 label="Header value"
-                description={stream?.headerValueSet ? 'Leave empty to keep the stored one.' : 'Kept in the secret store.'}
+                description={
+                  stream?.headerValueSet ? 'Leave empty to keep the stored one.' : 'Kept in the secret store.'
+                }
                 autoComplete="off"
                 {...form.getInputProps('headerValue')}
               />
@@ -470,7 +472,9 @@ function StreamForm({
         )}
         <Switch label="Enabled" {...form.getInputProps('enabled', { type: 'checkbox' })} />
         {v.kind === 'SYSLOG' && v.transport === 'UDP' && (
-          <Alert color="yellow">UDP drops messages without telling anyone. Use TLS where the collector allows it.</Alert>
+          <Alert color="yellow">
+            UDP drops messages without telling anyone. Use TLS where the collector allows it.
+          </Alert>
         )}
         <FormError error={save.error} />
       </Stack>

@@ -14,9 +14,9 @@ The steps use the Keycloak 24 admin console. Throughout, replace:
 
 | Placeholder | Example | Meaning |
 |---|---|---|
-| `<keycloak>` | `http://glassbox.home:8180` | Keycloak's address |
+| `<keycloak>` | `https://keycloak.example.com` | Keycloak's address |
 | `<realm>` | `example` | The realm Credvane uses |
-| `<credvane>` | `http://glassbox.home:9091` | The address people use for Credvane |
+| `<credvane>` | `https://credvane.example.com` | The address people use for Credvane |
 
 ## 1. Create the realm
 

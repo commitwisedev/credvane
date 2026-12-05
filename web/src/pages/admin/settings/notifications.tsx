@@ -90,9 +90,7 @@ function EmailSummary({ settings }: { settings: NotificationSettings }) {
     <Stack gap="sm">
       <Table verticalSpacing="xs">
         <Table.Tbody>
-          <Row label="SMTP server">
-            {settings.emailConfigured ? `${settings.smtpHost}:${settings.smtpPort}` : none}
-          </Row>
+          <Row label="SMTP server">{settings.emailConfigured ? `${settings.smtpHost}:${settings.smtpPort}` : none}</Row>
           {settings.emailConfigured && (
             <>
               <Row label="Security">{settings.smtpSecurity ? securityLabels[settings.smtpSecurity] : none}</Row>
@@ -331,11 +329,7 @@ function ChannelsSection({ emailConfigured }: { emailConfigured: boolean }) {
         {editing !== null && (
           <QueryState query={events}>
             {(list) => (
-              <ChannelForm
-                channel={editing === 'new' ? null : editing}
-                events={list}
-                onDone={() => setEditing(null)}
-              />
+              <ChannelForm channel={editing === 'new' ? null : editing} events={list} onDone={() => setEditing(null)} />
             )}
           </QueryState>
         )}

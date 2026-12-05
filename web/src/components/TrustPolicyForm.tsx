@@ -4,7 +4,15 @@ import { notifications } from '@mantine/notifications';
 import { useState } from 'react';
 import { useIdentities, useIssuers, useSaveWorkload, useSpecs } from '../api/hooks';
 import type { Issuer, TrustPolicy } from '../api/types';
-import { buildClaims, claimsToFields, emptyFields, familyFromPolicy, missingClaims, workloadAudience, type TrustFields } from '../lib/trust';
+import {
+  buildClaims,
+  claimsToFields,
+  emptyFields,
+  familyFromPolicy,
+  missingClaims,
+  workloadAudience,
+  type TrustFields,
+} from '../lib/trust';
 import { ClaimFields } from './ClaimFields';
 import { FormError } from './FormError';
 import { IssuerSelect } from './IssuerSelect';
@@ -18,7 +26,15 @@ import { QueryState } from './QueryState';
  * family decides the claim fields ({@link ClaimFields}). An existing policy whose issuer is no longer in the catalog is
  * still editable through a synthetic "current issuer" entry. Waits for the issuer list so the issuer resolves at once.
  */
-export function TrustPolicyForm({ policy, identityId, onDone }: { policy: TrustPolicy | null; identityId?: string; onDone: () => void }) {
+export function TrustPolicyForm({
+  policy,
+  identityId,
+  onDone,
+}: {
+  policy: TrustPolicy | null;
+  identityId?: string;
+  onDone: () => void;
+}) {
   const issuers = useIssuers();
   return (
     <QueryState query={issuers}>
@@ -55,7 +71,9 @@ function TrustPolicyFormInner({
         }
       : null;
   const options = unlisted ? [unlisted, ...issuers] : issuers;
-  const initialIssuer = policy ? (issuers.find((i) => i.url === policy.issuer) ?? unlisted) : issuers.find((i) => i.id === 'github');
+  const initialIssuer = policy
+    ? (issuers.find((i) => i.url === policy.issuer) ?? unlisted)
+    : issuers.find((i) => i.id === 'github');
 
   const [issuerId, setIssuerId] = useState<string>(initialIssuer?.id ?? issuers[0]?.id ?? '');
   const [fields, setFields] = useState<TrustFields>(
@@ -68,7 +86,9 @@ function TrustPolicyFormInner({
   const form = useForm({
     initialValues: {
       name: policy?.name ?? '',
-      audience: policy?.audience ?? (identityId ? workloadAudience(window.location.origin, identityId) : window.location.origin),
+      audience:
+        policy?.audience ??
+        (identityId ? workloadAudience(window.location.origin, identityId) : window.location.origin),
       userId: policy?.userId ?? identityId ?? '',
       specIds: policy?.specIds ?? ([] as string[]),
       maxTokenAgeMinutes: (policy?.maxTokenAgeMinutes ?? '') as number | '',

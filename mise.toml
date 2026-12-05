@@ -28,3 +28,15 @@ run = "python3 docs/dev/check-doc-links.py"
 [tasks.keycloak-setup]
 description = "Create or complete a Keycloak realm for Credvane and write the client secret to .env.local"
 run = "python3 docs/dev/keycloak/setup.py"
+
+[tasks.lint]
+description = "Check code style: Checkstyle for Java, oxlint and Prettier for the web app (docs/develop/code-style.md)"
+run = """
+(cd server && ./gradlew checkstyleMain checkstyleTest -PskipFrontend --quiet)
+(cd web && pnpm lint && pnpm format:check)
+"""
+
+[tasks.format]
+description = "Format the web app with Prettier (Java has no formatter: follow docs/develop/code-style.md)"
+dir = "web"
+run = "pnpm format"

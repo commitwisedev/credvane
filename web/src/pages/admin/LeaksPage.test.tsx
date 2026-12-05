@@ -9,17 +9,45 @@ import { mockApi, renderApp } from '../../test/utils';
 import { LeaksPage } from './LeaksPage';
 
 const admin: Context = {
-  orgName: 'Acme', orgCode: 'acme', userName: 'Root', admin: true, acting: null,
-  contactName: null, contactEmail: null, openNotices: 0, version: '0.1.0', sourceUrl: 'https://github.com/commitwisedev/credvane',
+  orgName: 'Acme',
+  orgCode: 'acme',
+  userName: 'Root',
+  admin: true,
+  acting: null,
+  contactName: null,
+  contactEmail: null,
+  openNotices: 0,
+  version: '0.1.0',
+  sourceUrl: 'https://github.com/commitwisedev/credvane',
 };
 
 const found: LeakReport = {
   credentials: [
     {
-      credentialId: 'c1', state: 'ACTIVE', reason: null, specName: 'Deploy key', specKey: 'deploy-key', source: 'apikey',
-      sourceSubject: null, ownerId: 'u1', ownerName: 'Alice', ownerEmail: 'alice@acme.test', ownerIdentity: false,
-      ownerActive: true, revocable: true,
-      dependents: [{ id: 't1', kind: 'TOKEN', application: 'ci', status: 'ACTIVE', expiry: '2027-01-01T00:00:00Z', lastReadAt: null, recentReads: 4 }],
+      credentialId: 'c1',
+      state: 'ACTIVE',
+      reason: null,
+      specName: 'Deploy key',
+      specKey: 'deploy-key',
+      source: 'apikey',
+      sourceSubject: null,
+      ownerId: 'u1',
+      ownerName: 'Alice',
+      ownerEmail: 'alice@acme.test',
+      ownerIdentity: false,
+      ownerActive: true,
+      revocable: true,
+      dependents: [
+        {
+          id: 't1',
+          kind: 'TOKEN',
+          application: 'ci',
+          status: 'ACTIVE',
+          expiry: '2027-01-01T00:00:00Z',
+          lastReadAt: null,
+          recentReads: 4,
+        },
+      ],
     },
   ],
   token: null,
@@ -76,7 +104,10 @@ describe('report a leak', () => {
   it('recognises an exchange token and revokes it', async () => {
     const { calls } = mockApi({
       'GET /api/context': admin,
-      'POST /api/admin/leaks': { credentials: [], token: { tokenId: 't9', application: 'deploy', status: 'ACTIVE', ownerId: 'u1', ownerName: 'Alice' } },
+      'POST /api/admin/leaks': {
+        credentials: [],
+        token: { tokenId: 't9', application: 'deploy', status: 'ACTIVE', ownerId: 'u1', ownerName: 'Alice' },
+      },
       'POST /api/tokens/t9/revoke': { status: 204 },
     });
     page();

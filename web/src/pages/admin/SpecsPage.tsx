@@ -1,4 +1,20 @@
-import { ActionIcon, Badge, Button, Code, Group, Menu, MultiSelect, Select, Stack, Switch, Table, TagsInput, Text, Textarea, TextInput } from '@mantine/core';
+import {
+  ActionIcon,
+  Badge,
+  Button,
+  Code,
+  Group,
+  Menu,
+  MultiSelect,
+  Select,
+  Stack,
+  Switch,
+  Table,
+  TagsInput,
+  Text,
+  Textarea,
+  TextInput,
+} from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { IconArchive, IconArchiveOff, IconDotsVertical, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
@@ -71,103 +87,113 @@ export function SpecsPage() {
           const rows = showArchived ? all : all.filter((s) => !s.archivedAt);
           const archivedCount = all.length - all.filter((s) => !s.archivedAt).length;
           return (
-          <>
-          {archivedCount > 0 && (
-            <Switch
-              mb="sm"
-              label={`Show archived (${archivedCount})`}
-              checked={showArchived}
-              onChange={(event) => setShowArchived(event.currentTarget.checked)}
-            />
-          )}
-          {rows.length === 0 ? (
-            <Text c="dimmed">No specs yet.</Text>
-          ) : (
-            <Table.ScrollContainer minWidth={560}>
-              <Table verticalSpacing="sm" highlightOnHover>
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th>Name</Table.Th>
-                    <Table.Th>Key</Table.Th>
-                    <Table.Th>Source</Table.Th>
-                    <Table.Th>Scopes</Table.Th>
-                    <Table.Th>Unverified allowed</Table.Th>
-                    <Table.Th />
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                  {rows.map((spec) => (
-                    <Table.Tr key={spec.id}>
-                      <Table.Td>
-                        <Group gap="xs">
-                          <Text fw={600} c={spec.archivedAt ? 'dimmed' : undefined}>
-                            {spec.name}
-                          </Text>
-                          {spec.archivedAt && (
-                            <Badge variant="light" color="gray">
-                              Archived
-                            </Badge>
-                          )}
-                        </Group>
-                        {spec.description && (
-                          <Text size="xs" c="dimmed">
-                            {spec.description}
-                          </Text>
-                        )}
-                      </Table.Td>
-                      <Table.Td>
-                        <Code>{spec.key}</Code>
-                      </Table.Td>
-                      <Table.Td>{sourceName(spec.source)}</Table.Td>
-                      <Table.Td>{spec.scopes.length > 0 ? <Code>{spec.scopes.join(' ')}</Code> : ''}</Table.Td>
-                      <Table.Td>{spec.allowUnverified ? 'yes' : 'no'}</Table.Td>
-                      <Table.Td>
-                        <Group justify="flex-end" wrap="nowrap">
-                          <Menu position="bottom-end" withinPortal>
-                            <Menu.Target>
-                              <ActionIcon variant="subtle" color="gray" aria-label={`Actions for ${spec.name}`}>
-                                <IconDotsVertical size={18} />
-                              </ActionIcon>
-                            </Menu.Target>
-                            <Menu.Dropdown>
-                              <Menu.Item leftSection={<IconPencil size={14} />} onClick={() => setEditing(spec)}>
-                                Edit
-                              </Menu.Item>
-                              {spec.archivedAt ? (
-                                <Menu.Item
-                                  leftSection={<IconArchiveOff size={14} />}
-                                  onClick={() =>
-                                    archive.mutate(
-                                      { id: spec.id, archive: false },
-                                      {
-                                        onSuccess: () =>
-                                          notifications.show({ color: 'green', message: `Spec ${spec.name} unarchived.` }),
-                                        onError: (e) => notifications.show({ color: 'red', message: e.message }),
-                                      },
-                                    )
-                                  }
-                                >
-                                  Unarchive
-                                </Menu.Item>
-                              ) : (
-                                <Menu.Item leftSection={<IconArchive size={14} />} onClick={() => setArchiving(spec)}>
-                                  Archive
-                                </Menu.Item>
+            <>
+              {archivedCount > 0 && (
+                <Switch
+                  mb="sm"
+                  label={`Show archived (${archivedCount})`}
+                  checked={showArchived}
+                  onChange={(event) => setShowArchived(event.currentTarget.checked)}
+                />
+              )}
+              {rows.length === 0 ? (
+                <Text c="dimmed">No specs yet.</Text>
+              ) : (
+                <Table.ScrollContainer minWidth={560}>
+                  <Table verticalSpacing="sm" highlightOnHover>
+                    <Table.Thead>
+                      <Table.Tr>
+                        <Table.Th>Name</Table.Th>
+                        <Table.Th>Key</Table.Th>
+                        <Table.Th>Source</Table.Th>
+                        <Table.Th>Scopes</Table.Th>
+                        <Table.Th>Unverified allowed</Table.Th>
+                        <Table.Th />
+                      </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>
+                      {rows.map((spec) => (
+                        <Table.Tr key={spec.id}>
+                          <Table.Td>
+                            <Group gap="xs">
+                              <Text fw={600} c={spec.archivedAt ? 'dimmed' : undefined}>
+                                {spec.name}
+                              </Text>
+                              {spec.archivedAt && (
+                                <Badge variant="light" color="gray">
+                                  Archived
+                                </Badge>
                               )}
-                              <Menu.Item color="red" leftSection={<IconTrash size={14} />} onClick={() => setDeleting(spec)}>
-                                Delete
-                              </Menu.Item>
-                            </Menu.Dropdown>
-                          </Menu>
-                        </Group>
-                      </Table.Td>
-                    </Table.Tr>
-                  ))}
-                </Table.Tbody>
-              </Table>
-            </Table.ScrollContainer>
-          )}
-          </>
+                            </Group>
+                            {spec.description && (
+                              <Text size="xs" c="dimmed">
+                                {spec.description}
+                              </Text>
+                            )}
+                          </Table.Td>
+                          <Table.Td>
+                            <Code>{spec.key}</Code>
+                          </Table.Td>
+                          <Table.Td>{sourceName(spec.source)}</Table.Td>
+                          <Table.Td>{spec.scopes.length > 0 ? <Code>{spec.scopes.join(' ')}</Code> : ''}</Table.Td>
+                          <Table.Td>{spec.allowUnverified ? 'yes' : 'no'}</Table.Td>
+                          <Table.Td>
+                            <Group justify="flex-end" wrap="nowrap">
+                              <Menu position="bottom-end" withinPortal>
+                                <Menu.Target>
+                                  <ActionIcon variant="subtle" color="gray" aria-label={`Actions for ${spec.name}`}>
+                                    <IconDotsVertical size={18} />
+                                  </ActionIcon>
+                                </Menu.Target>
+                                <Menu.Dropdown>
+                                  <Menu.Item leftSection={<IconPencil size={14} />} onClick={() => setEditing(spec)}>
+                                    Edit
+                                  </Menu.Item>
+                                  {spec.archivedAt ? (
+                                    <Menu.Item
+                                      leftSection={<IconArchiveOff size={14} />}
+                                      onClick={() =>
+                                        archive.mutate(
+                                          { id: spec.id, archive: false },
+                                          {
+                                            onSuccess: () =>
+                                              notifications.show({
+                                                color: 'green',
+                                                message: `Spec ${spec.name} unarchived.`,
+                                              }),
+                                            onError: (e) => notifications.show({ color: 'red', message: e.message }),
+                                          },
+                                        )
+                                      }
+                                    >
+                                      Unarchive
+                                    </Menu.Item>
+                                  ) : (
+                                    <Menu.Item
+                                      leftSection={<IconArchive size={14} />}
+                                      onClick={() => setArchiving(spec)}
+                                    >
+                                      Archive
+                                    </Menu.Item>
+                                  )}
+                                  <Menu.Item
+                                    color="red"
+                                    leftSection={<IconTrash size={14} />}
+                                    onClick={() => setDeleting(spec)}
+                                  >
+                                    Delete
+                                  </Menu.Item>
+                                </Menu.Dropdown>
+                              </Menu>
+                            </Group>
+                          </Table.Td>
+                        </Table.Tr>
+                      ))}
+                    </Table.Tbody>
+                  </Table>
+                </Table.ScrollContainer>
+              )}
+            </>
           );
         }}
       </QueryState>
@@ -201,8 +227,8 @@ export function SpecsPage() {
           )
         }
       >
-        Archive {archiving?.name}? It disappears from the lists people choose from and takes no new credentials, tokens or
-        trust policies. Its history and key stay, and you can unarchive it. It can only be archived once all its
+        Archive {archiving?.name}? It disappears from the lists people choose from and takes no new credentials, tokens
+        or trust policies. Its history and key stay, and you can unarchive it. It can only be archived once all its
         credentials are revoked, rejected or expired.
       </ConfirmModal>
       <ConfirmModal
@@ -225,7 +251,8 @@ export function SpecsPage() {
           })
         }
       >
-        Delete {deleting?.name}? Only a spec that no credential or exchange token uses can be deleted; archive the others.
+        Delete {deleting?.name}? Only a spec that no credential or exchange token uses can be deleted; archive the
+        others.
       </ConfirmModal>
     </>
   );
@@ -308,7 +335,11 @@ function SpecForm({ spec, onDone }: { spec?: Spec; onDone: () => void }) {
               onChange={(id) => {
                 // Scopes belong to a source; and a source that cannot check scopes only has attested credentials.
                 const chosen = available.find((p) => p.id === id);
-                form.setValues({ source: id ?? '', scopes: [], allowUnverified: chosen ? !chosen.scopes.checked : false });
+                form.setValues({
+                  source: id ?? '',
+                  scopes: [],
+                  allowUnverified: chosen ? !chosen.scopes.checked : false,
+                });
               }}
             />
             <ScopeField

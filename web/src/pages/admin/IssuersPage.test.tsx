@@ -9,14 +9,43 @@ import { mockApi, renderApp } from '../../test/utils';
 import { IssuersPage } from './IssuersPage';
 
 const admin: Context = {
-  orgName: 'Acme', orgCode: 'acme', userName: 'Root', admin: true, acting: null,
-  contactName: null, contactEmail: null, openNotices: 0, version: '0.1.0', sourceUrl: 'https://github.com/commitwisedev/credvane',
+  orgName: 'Acme',
+  orgCode: 'acme',
+  userName: 'Root',
+  admin: true,
+  acting: null,
+  contactName: null,
+  contactEmail: null,
+  openNotices: 0,
+  version: '0.1.0',
+  sourceUrl: 'https://github.com/commitwisedev/credvane',
 };
 const builtIns: Issuer[] = [
-  { id: 'github', name: 'GitHub Actions', family: 'github', baseUrl: null, url: 'https://token.actions.githubusercontent.com', builtIn: true },
-  { id: 'gitlab', name: 'GitLab CI (gitlab.com)', family: 'gitlab', baseUrl: null, url: 'https://gitlab.com', builtIn: true },
+  {
+    id: 'github',
+    name: 'GitHub Actions',
+    family: 'github',
+    baseUrl: null,
+    url: 'https://token.actions.githubusercontent.com',
+    builtIn: true,
+  },
+  {
+    id: 'gitlab',
+    name: 'GitLab CI (gitlab.com)',
+    family: 'gitlab',
+    baseUrl: null,
+    url: 'https://gitlab.com',
+    builtIn: true,
+  },
 ];
-const selfGitea: Issuer = { id: 'i1', name: 'Self-hosted Gitea', family: 'gitea', baseUrl: 'https://gitea.internal', url: 'https://gitea.internal/api/actions/oidc', builtIn: false };
+const selfGitea: Issuer = {
+  id: 'i1',
+  name: 'Self-hosted Gitea',
+  family: 'gitea',
+  baseUrl: 'https://gitea.internal',
+  url: 'https://gitea.internal/api/actions/oidc',
+  builtIn: false,
+};
 
 function page() {
   return renderApp(
@@ -60,7 +89,9 @@ describe('issuers page', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add issuer' }));
     await waitFor(() => expect(calls.some((c) => c.key === 'POST /api/admin/issuers')).toBe(true));
     expect(calls.find((c) => c.key === 'POST /api/admin/issuers')?.body).toEqual({
-      name: 'Self-hosted Gitea', family: 'gitea', baseUrl: 'https://gitea.internal',
+      name: 'Self-hosted Gitea',
+      family: 'gitea',
+      baseUrl: 'https://gitea.internal',
     });
   });
 });

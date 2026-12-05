@@ -1,6 +1,7 @@
 name: ci
 
-# The Java tests (against a real Postgres with Testcontainers) and the web app's tests and type check.
+# Code style (docs/develop/code-style.md), the Java tests (against a real Postgres with Testcontainers), and the web
+# app's tests and type check.
 on:
   push:
     branches: [main]
@@ -24,9 +25,12 @@ jobs:
         with:
           node-version: 26
       - run: npm install -g pnpm@12.21.0   # the version in web/package.json's packageManager
-      - name: Web app type check
+      - name: Web app type check, lint and format
         working-directory: web
-        run: pnpm install --frozen-lockfile && pnpm typecheck
+        run: pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm format:check
+      - name: Java style (Checkstyle)
+        working-directory: server
+        run: ./gradlew checkstyleMain checkstyleTest -PskipFrontend --no-daemon
       - name: Tests (Java and web app)
         working-directory: server
         run: ./gradlew test --no-daemon

@@ -21,8 +21,18 @@ import { UsersPage } from './admin/UsersPage';
 import { CredentialsPage } from './CredentialsPage';
 import { TokensPage } from './TokensPage';
 
-const member: Context = { orgName: 'Acme', orgCode: 'acme', userName: 'Alice', admin: false, acting: null,
-  contactName: null, contactEmail: null, openNotices: 0, version: '0.1.0', sourceUrl: 'https://github.com/commitwisedev/credvane' };
+const member: Context = {
+  orgName: 'Acme',
+  orgCode: 'acme',
+  userName: 'Alice',
+  admin: false,
+  acting: null,
+  contactName: null,
+  contactEmail: null,
+  openNotices: 0,
+  version: '0.1.0',
+  sourceUrl: 'https://github.com/commitwisedev/credvane',
+};
 const admin: Context = { ...member, admin: true };
 
 const spec: Spec = {
@@ -84,9 +94,39 @@ const settings: Settings = {
         type: 'aws',
         name: 'AWS Secrets Manager',
         fields: [
-          { name: 'region', label: 'Region', required: true, secret: false, description: null, placeholder: 'eu-west-1', options: [], defaultValue: null, onlyWhen: null },
-          { name: 'auth', label: 'Authentication', required: true, secret: false, description: null, placeholder: null, options: ['default', 'access-key'], defaultValue: 'default', onlyWhen: null },
-          { name: 'secretAccessKey', label: 'Secret access key', required: true, secret: true, description: null, placeholder: null, options: [], defaultValue: null, onlyWhen: 'auth=access-key' },
+          {
+            name: 'region',
+            label: 'Region',
+            required: true,
+            secret: false,
+            description: null,
+            placeholder: 'eu-west-1',
+            options: [],
+            defaultValue: null,
+            onlyWhen: null,
+          },
+          {
+            name: 'auth',
+            label: 'Authentication',
+            required: true,
+            secret: false,
+            description: null,
+            placeholder: null,
+            options: ['default', 'access-key'],
+            defaultValue: 'default',
+            onlyWhen: null,
+          },
+          {
+            name: 'secretAccessKey',
+            label: 'Secret access key',
+            required: true,
+            secret: true,
+            description: null,
+            placeholder: null,
+            options: [],
+            defaultValue: null,
+            onlyWhen: 'auth=access-key',
+          },
         ],
       },
     ],
@@ -107,8 +147,20 @@ describe('navigation', () => {
     const nav = await screen.findByRole('navigation', { name: 'Main' });
     // The admin pages are grouped into collapsing sections (Identities, Secrets), so those pages show once expanded;
     // the rest are flat links.
-    const links = within(nav).getAllByRole('link').map((l) => l.textContent);
-    expect(links).toEqual(['Credentials', 'Exchange tokens', 'Users', 'Access reviews', 'Leaks', 'Audit', 'Log out', 'Docs', 'Source']);
+    const links = within(nav)
+      .getAllByRole('link')
+      .map((l) => l.textContent);
+    expect(links).toEqual([
+      'Credentials',
+      'Exchange tokens',
+      'Users',
+      'Access reviews',
+      'Leaks',
+      'Audit',
+      'Log out',
+      'Docs',
+      'Source',
+    ]);
     expect(within(nav).getByRole('link', { name: 'Credentials' })).toHaveAttribute('data-active', 'true');
     expect(within(nav).getByRole('link', { name: 'Users' })).not.toHaveAttribute('data-active');
     expect(within(nav).queryByRole('link', { name: 'Specs' })).not.toBeInTheDocument();
@@ -142,7 +194,10 @@ describe('add credential modal', () => {
       'GET /api/context': member,
       'GET /api/credentials': [],
       'GET /api/specs': [spec],
-      'GET /api/specs/s1/guide': { spec, steps: [{ kind: 'text', text: 'Ask the platform team for a key.', url: null }] },
+      'GET /api/specs/s1/guide': {
+        spec,
+        steps: [{ kind: 'text', text: 'Ask the platform team for a key.', url: null }],
+      },
       'POST /api/credentials': { id: 'c1' },
     });
     app('/');
@@ -186,7 +241,15 @@ describe('add credential modal', () => {
 describe('token modals', () => {
   it('creates a token in a modal, then shows its value once in another', async () => {
     const created = {
-      token: { id: 't1', application: 'ci', specs: ['deploy-key'], expiry: '2026-10-26T00:00:00Z', status: 'ACTIVE', lastUsedAt: null, active: true },
+      token: {
+        id: 't1',
+        application: 'ci',
+        specs: ['deploy-key'],
+        expiry: '2026-10-26T00:00:00Z',
+        status: 'ACTIVE',
+        lastUsedAt: null,
+        active: true,
+      },
       value: 'cst_secret_value',
     };
     const { calls } = mockApi({
@@ -207,7 +270,9 @@ describe('token modals', () => {
     expect(await screen.findByText('cst_secret_value')).toBeInTheDocument();
     expect(screen.getByText(/cannot be shown again/i)).toBeInTheDocument();
     // How to use it: a curl per spec, addressed by the spec's key.
-    expect(screen.getByText(/curl -s -H "Authorization: Bearer \$TOKEN" .*\/api\/v1\/credentials\/deploy-key/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/curl -s -H "Authorization: Bearer \$TOKEN" .*\/api\/v1\/credentials\/deploy-key/),
+    ).toBeInTheDocument();
     expect(calls.find((c) => c.key === 'POST /api/tokens')?.body).toMatchObject({
       application: 'ci',
       specIds: ['s1'],
@@ -217,7 +282,17 @@ describe('token modals', () => {
 });
 
 describe('spec keys', () => {
-  const sources = [{ id: 'apikey', name: 'Generic API key', kind: 'builtin', baseUrl: null, settings: {}, scopes: { checked: false, groups: [] }, revokes: false }];
+  const sources = [
+    {
+      id: 'apikey',
+      name: 'Generic API key',
+      kind: 'builtin',
+      baseUrl: null,
+      settings: {},
+      scopes: { checked: false, groups: [] },
+      revokes: false,
+    },
+  ];
 
   it('suggests a key from the name until one is typed, and sends it', async () => {
     const { calls } = mockApi({
@@ -242,7 +317,10 @@ describe('spec keys', () => {
     await userEvent.click(await screen.findByRole('option', { name: 'Generic API key', hidden: true }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add spec' }));
     await waitFor(() => expect(calls.some((c) => c.key === 'POST /api/specs')).toBe(true));
-    expect(calls.find((c) => c.key === 'POST /api/specs')?.body).toMatchObject({ name: 'GitHub packages (read) v2', key: 'gh-packages' });
+    expect(calls.find((c) => c.key === 'POST /api/specs')?.body).toMatchObject({
+      name: 'GitHub packages (read) v2',
+      key: 'gh-packages',
+    });
   });
 
   it('shows the key in the list and keeps it fixed when editing', async () => {
@@ -263,17 +341,46 @@ describe('spec keys', () => {
 
 describe('api key sources', () => {
   const builtins = [
-    { id: 'apikey', name: 'Generic API key', kind: 'builtin', baseUrl: null, settings: {}, scopes: { checked: false, groups: [] }, revokes: false },
-    { id: 'github', name: 'GitHub', kind: 'builtin', baseUrl: null, settings: {}, scopes: { checked: false, groups: [] }, revokes: false },
+    {
+      id: 'apikey',
+      name: 'Generic API key',
+      kind: 'builtin',
+      baseUrl: null,
+      settings: {},
+      scopes: { checked: false, groups: [] },
+      revokes: false,
+    },
+    {
+      id: 'github',
+      name: 'GitHub',
+      kind: 'builtin',
+      baseUrl: null,
+      settings: {},
+      scopes: { checked: false, groups: [] },
+      revokes: false,
+    },
   ];
-  const openai = { id: 'apikey:openai', name: 'OpenAI', kind: 'apikey', baseUrl: null, settings: { name: 'OpenAI', probeUrl: 'https://api.openai.com/v1/models' }, scopes: { checked: false, groups: [] }, revokes: false };
+  const openai = {
+    id: 'apikey:openai',
+    name: 'OpenAI',
+    kind: 'apikey',
+    baseUrl: null,
+    settings: { name: 'OpenAI', probeUrl: 'https://api.openai.com/v1/models' },
+    scopes: { checked: false, groups: [] },
+    revokes: false,
+  };
 
   it('adds a source from a preset, then opens its settings', async () => {
     const { calls } = mockApi({
       'GET /api/context': admin,
       'GET /api/admin/sources': builtins,
       'GET /api/admin/sources/presets': [
-        { id: 'openai', name: 'OpenAI', settings: { probeUrl: 'https://api.openai.com/v1/models' }, note: 'An API key from platform.openai.com.' },
+        {
+          id: 'openai',
+          name: 'OpenAI',
+          settings: { probeUrl: 'https://api.openai.com/v1/models' },
+          note: 'An API key from platform.openai.com.',
+        },
       ],
       'POST /api/admin/sources/apikey': openai,
     });
@@ -287,7 +394,11 @@ describe('api key sources', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add source' }));
 
     await waitFor(() => expect(calls.some((c) => c.key === 'POST /api/admin/sources/apikey')).toBe(true));
-    expect(calls.find((c) => c.key === 'POST /api/admin/sources/apikey')?.body).toEqual({ key: 'openai', name: 'OpenAI', preset: 'openai' });
+    expect(calls.find((c) => c.key === 'POST /api/admin/sources/apikey')?.body).toEqual({
+      key: 'openai',
+      name: 'OpenAI',
+      preset: 'openai',
+    });
     expect(await screen.findByRole('dialog', { name: 'Configure OpenAI' })).toBeInTheDocument();
   });
 
@@ -315,7 +426,16 @@ describe('api key sources', () => {
 describe('person impact', () => {
   it('shows what would stop working without a person', async () => {
     const people: User[] = [
-      { id: 'u1', name: 'Alice', email: 'alice@acme.test', type: 'PERSON', status: 'ACTIVE', active: true, identity: false, admin: false },
+      {
+        id: 'u1',
+        name: 'Alice',
+        email: 'alice@acme.test',
+        type: 'PERSON',
+        status: 'ACTIVE',
+        active: true,
+        identity: false,
+        admin: false,
+      },
     ];
     mockApi({
       'GET /api/context': admin,
@@ -335,7 +455,17 @@ describe('person impact', () => {
             specKey: 'github-packages',
             source: 'github',
             current: { id: 'c1', state: 'ACTIVE', sourceSubject: 'alice-gh', expiry: null },
-            dependents: [{ id: 't1', kind: 'TOKEN', application: 'ci', status: 'ACTIVE', expiry: '2027-01-01T00:00:00Z', lastReadAt: null, recentReads: 3 }],
+            dependents: [
+              {
+                id: 't1',
+                kind: 'TOKEN',
+                application: 'ci',
+                status: 'ACTIVE',
+                expiry: '2027-01-01T00:00:00Z',
+                lastReadAt: null,
+                recentReads: 3,
+              },
+            ],
           },
         ],
       },
@@ -356,7 +486,11 @@ describe('scim provisioning', () => {
     const { calls } = mockApi({
       'GET /api/context': admin,
       'GET /api/admin/settings': settings,
-      'GET /api/admin/settings/scim': () => ({ configured, createdAt: configured ? '2026-11-15T10:00:00Z' : null, path: '/scim/v2' }),
+      'GET /api/admin/settings/scim': () => ({
+        configured,
+        createdAt: configured ? '2026-11-15T10:00:00Z' : null,
+        path: '/scim/v2',
+      }),
       'POST /api/admin/settings/scim/token': () => {
         configured = true;
         return { token: 'scim_secret_value', path: '/scim/v2' };
@@ -382,22 +516,56 @@ describe('scim provisioning', () => {
 describe('offboarding', () => {
   it('previews the impact, offboards after confirming, and reports what is left to do', async () => {
     const people: User[] = [
-      { id: 'u1', name: 'Alice', email: 'alice@acme.test', type: 'PERSON', status: 'ACTIVE', active: true, identity: false, admin: false },
+      {
+        id: 'u1',
+        name: 'Alice',
+        email: 'alice@acme.test',
+        type: 'PERSON',
+        status: 'ACTIVE',
+        active: true,
+        identity: false,
+        admin: false,
+      },
     ];
     const { calls } = mockApi({
       'GET /api/context': admin,
       'GET /api/admin/users': people,
       'GET /api/admin/users/u1/impact': {
-        userId: 'u1', name: 'Alice', email: 'alice@acme.test', applications: ['ci'], sourceAccounts: [],
-        activeTokens: 1, recentReadDays: 30, specs: [],
+        userId: 'u1',
+        name: 'Alice',
+        email: 'alice@acme.test',
+        applications: ['ci'],
+        sourceAccounts: [],
+        activeTokens: 1,
+        recentReadDays: 30,
+        specs: [],
       },
       'POST /api/admin/users/u1/offboard': {
-        id: 'o1', userId: 'u1', startedAt: '2026-11-15T10:00:00Z', toRevokeByHand: 1,
+        id: 'o1',
+        userId: 'u1',
+        startedAt: '2026-11-15T10:00:00Z',
+        toRevokeByHand: 1,
         report: {
-          userName: 'Alice', email: 'alice@acme.test', startedByName: 'Root',
+          userName: 'Alice',
+          email: 'alice@acme.test',
+          startedByName: 'Root',
           credentials: [
-            { credentialId: 'c1', specName: 'GitHub packages', source: 'github', sourceSubject: 'alice-gh', result: 'REQUESTED', note: null },
-            { credentialId: 'c2', specName: 'Deploy key', source: 'apikey', sourceSubject: null, result: 'UNSUPPORTED', note: null },
+            {
+              credentialId: 'c1',
+              specName: 'GitHub packages',
+              source: 'github',
+              sourceSubject: 'alice-gh',
+              result: 'REQUESTED',
+              note: null,
+            },
+            {
+              credentialId: 'c2',
+              specName: 'Deploy key',
+              source: 'apikey',
+              sourceSubject: null,
+              result: 'UNSUPPORTED',
+              note: null,
+            },
           ],
           tokens: [{ tokenId: 't1', application: 'ci', revoked: true }],
           affected: [{ application: 'ci', specName: 'Deploy key', specKey: 'deploy-key' }],
@@ -425,7 +593,17 @@ describe('admin modals', () => {
     const { calls } = mockApi({
       'GET /api/context': admin,
       'GET /api/specs': [],
-      'GET /api/admin/sources': [{ id: 'apikey', name: 'Generic API key', kind: 'builtin', baseUrl: null, settings: {}, scopes: { checked: false, groups: [] }, revokes: false }],
+      'GET /api/admin/sources': [
+        {
+          id: 'apikey',
+          name: 'Generic API key',
+          kind: 'builtin',
+          baseUrl: null,
+          settings: {},
+          scopes: { checked: false, groups: [] },
+          revokes: false,
+        },
+      ],
       'POST /api/specs': spec,
     });
     app('/admin/specs');
@@ -451,7 +629,17 @@ describe('admin modals', () => {
     const { calls } = mockApi({
       'GET /api/context': admin,
       'GET /api/specs': [spec],
-      'GET /api/admin/sources': [{ id: 'apikey', name: 'Generic API key', kind: 'builtin', baseUrl: null, settings: {}, scopes: { checked: false, groups: [] }, revokes: false }],
+      'GET /api/admin/sources': [
+        {
+          id: 'apikey',
+          name: 'Generic API key',
+          kind: 'builtin',
+          baseUrl: null,
+          settings: {},
+          scopes: { checked: false, groups: [] },
+          revokes: false,
+        },
+      ],
       'PUT /api/specs/s1': { ...spec, description: 'Deploy pipeline key' },
     });
     app('/admin/specs');
@@ -475,7 +663,10 @@ describe('admin modals', () => {
       'GET /api/context': admin,
       'GET /api/specs': [spec],
       'GET /api/admin/sources': [],
-      'DELETE /api/specs/s1': { status: 409, body: { message: 'This spec is in use (1 credential, 0 exchange tokens).' } },
+      'DELETE /api/specs/s1': {
+        status: 409,
+        body: { message: 'This spec is in use (1 credential, 0 exchange tokens).' },
+      },
     });
     app('/admin/specs');
     await userEvent.click(await screen.findByRole('button', { name: 'Actions for deploy-key' }));
@@ -512,8 +703,26 @@ describe('admin modals', () => {
     mockApi({
       'GET /api/context': admin,
       'GET /api/admin/users': [
-        { id: 'u1', name: 'Alice', email: 'alice@acme.test', type: 'PERSON', status: 'ACTIVE', active: true, identity: false, admin: false },
-        { id: 'i1', name: 'ci-bot', email: null, type: 'IDENTITY', status: 'ACTIVE', active: true, identity: true, admin: false },
+        {
+          id: 'u1',
+          name: 'Alice',
+          email: 'alice@acme.test',
+          type: 'PERSON',
+          status: 'ACTIVE',
+          active: true,
+          identity: false,
+          admin: false,
+        },
+        {
+          id: 'i1',
+          name: 'ci-bot',
+          email: null,
+          type: 'IDENTITY',
+          status: 'ACTIVE',
+          active: true,
+          identity: true,
+          admin: false,
+        },
       ],
     });
     app('/admin/users');
@@ -544,7 +753,12 @@ describe('admin modals', () => {
     const saved: Settings = {
       ...settings,
       orgName: 'Acme Platform',
-      profile: { name: 'Acme Platform', domain: 'acme.test', contactName: 'Platform team', contactEmail: 'platform@acme.test' },
+      profile: {
+        name: 'Acme Platform',
+        domain: 'acme.test',
+        contactName: 'Platform team',
+        contactEmail: 'platform@acme.test',
+      },
     };
     const { calls } = mockApi({
       'GET /api/context': admin,
@@ -589,7 +803,10 @@ describe('admin modals', () => {
       'GET /api/context': admin,
       'GET /api/admin/settings': withPeople,
       'POST /api/admin/settings/admins': withPeople,
-      'POST /api/admin/settings/admins/u1/remove': { ...withPeople, admins: { ...withPeople.admins, people: [withPeople.admins.people[1]!] } },
+      'POST /api/admin/settings/admins/u1/remove': {
+        ...withPeople,
+        admins: { ...withPeople.admins, people: [withPeople.admins.people[1]!] },
+      },
     });
     app('/admin/settings/admins');
     const section = await screen.findByRole('region', { name: 'Admins' });
@@ -617,7 +834,10 @@ describe('admin modals', () => {
     const { calls } = mockApi({
       'GET /api/context': admin,
       'GET /api/admin/settings': settings,
-      'PUT /api/admin/settings/admin-groups': { ...settings, admins: { groups: ['platform'], configuredGroups: ['credvane-admins'], people: [] } },
+      'PUT /api/admin/settings/admin-groups': {
+        ...settings,
+        admins: { groups: ['platform'], configuredGroups: ['credvane-admins'], people: [] },
+      },
     });
     app('/admin/settings/admins');
     await userEvent.click(await screen.findByRole('button', { name: 'Edit admin groups' }));
@@ -627,7 +847,6 @@ describe('admin modals', () => {
     await waitFor(() => expect(calls.some((c) => c.key === 'PUT /api/admin/settings/admin-groups')).toBe(true));
     expect(calls.find((c) => c.key === 'PUT /api/admin/settings/admin-groups')?.body).toEqual({ groups: ['platform'] });
   });
-
 });
 
 describe('settings sections', () => {
@@ -645,7 +864,9 @@ describe('settings sections', () => {
     expect(within(dialog).getByText(/separated per organization/i)).toBeInTheDocument();
 
     await userEvent.click(within(dialog).getByLabelText(/keep credential values in/i));
-    await userEvent.click(await screen.findByRole('option', { name: 'My own OpenBao (token, older setting)', hidden: true }));
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'My own OpenBao (token, older setting)', hidden: true }),
+    );
     await userEvent.type(await within(dialog).findByLabelText(/openbao address/i), 'https://bao.example.com');
     await userEvent.type(within(dialog).getByLabelText(/access token/i), 'bao-token');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -689,7 +910,11 @@ describe('settings sections', () => {
   it('cannot change a locked secret store and says why', async () => {
     const locked: Settings = {
       ...settings,
-      secretStore: { ...settings.secretStore, locked: true, lockedReason: '2 credentials hold their values in the current secret store.' },
+      secretStore: {
+        ...settings.secretStore,
+        locked: true,
+        lockedReason: '2 credentials hold their values in the current secret store.',
+      },
     };
     mockApi({ 'GET /api/context': admin, 'GET /api/admin/settings': locked });
     app('/admin/settings/secret-store');
@@ -718,7 +943,10 @@ describe('settings sections', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(calls.some((c) => c.key === 'PUT /api/admin/settings/tokens')).toBe(true));
-    expect(calls.find((c) => c.key === 'PUT /api/admin/settings/tokens')?.body).toEqual({ maxHours: 48, defaultHours: 12 });
+    expect(calls.find((c) => c.key === 'PUT /api/admin/settings/tokens')?.body).toEqual({
+      maxHours: 48,
+      defaultHours: 12,
+    });
     expect(await screen.findByText('48 hours')).toBeInTheDocument();
   });
 

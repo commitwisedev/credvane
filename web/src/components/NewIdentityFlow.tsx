@@ -1,4 +1,17 @@
-import { Alert, Anchor, Button, Code, CopyButton, Group, MultiSelect, NumberInput, Stack, Stepper, Text, TextInput } from '@mantine/core';
+import {
+  Alert,
+  Anchor,
+  Button,
+  Code,
+  CopyButton,
+  Group,
+  MultiSelect,
+  NumberInput,
+  Stack,
+  Stepper,
+  Text,
+  TextInput,
+} from '@mantine/core';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useCreateIdentity, useChoosableSpecs, useIssuers } from '../api/hooks';
@@ -31,7 +44,12 @@ export function NewIdentityFlow({ onClose }: { onClose: () => void }) {
   const [audience, setAudience] = useState(() => workloadAudience(window.location.origin, identityId));
   const [maxAge, setMaxAge] = useState<number | ''>('');
   const [problem, setProblem] = useState<string | null>(null);
-  const [created, setCreated] = useState<{ identity: Identity; family: IssuerFamily | null; specKey: string | null; audience: string } | null>(null);
+  const [created, setCreated] = useState<{
+    identity: Identity;
+    family: IssuerFamily | null;
+    specKey: string | null;
+    audience: string;
+  } | null>(null);
   const set = (key: keyof TrustFields) => (value: string) => setFields((f) => ({ ...f, [key]: value }));
 
   const none = issuerId === 'none';
@@ -88,7 +106,14 @@ export function NewIdentityFlow({ onClose }: { onClose: () => void }) {
             <Text size="sm" c="dimmed">
               An identity owns credentials. Workloads and applications act as it to read them, and it is never a person.
             </Text>
-            <TextInput label="Name" required data-autofocus placeholder="e.g. api-deploy" value={name} onChange={(e) => setName(e.currentTarget.value)} />
+            <TextInput
+              label="Name"
+              required
+              data-autofocus
+              placeholder="e.g. api-deploy"
+              value={name}
+              onChange={(e) => setName(e.currentTarget.value)}
+            />
             <MultiSelect
               label="May read"
               description="The credentials a workload acting as this identity can read. Add their values on the identity's page afterwards."
@@ -119,8 +144,8 @@ export function NewIdentityFlow({ onClose }: { onClose: () => void }) {
             />
             {none ? (
               <Text size="sm" c="dimmed">
-                The identity is created with no way to authenticate yet. Applications can use exchange tokens, or you can add a
-                trust policy later on its Access tab.
+                The identity is created with no way to authenticate yet. Applications can use exchange tokens, or you
+                can add a trust policy later on its Access tab.
               </Text>
             ) : (
               <>

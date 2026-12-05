@@ -14,7 +14,6 @@ import dev.credvane.spec.CredentialSpecService;
 import dev.credvane.support.ApiTestSupport;
 import dev.credvane.support.FakeSource;
 import dev.credvane.support.MutableClock;
-import io.micronaut.context.annotation.Property;
 import io.micronaut.http.HttpStatus;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import jakarta.inject.Inject;

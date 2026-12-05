@@ -2,17 +2,20 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-// During development Vite serves the app (including /o/<code>/... routes) and forwards everything the Micronaut
-// service owns to it: the JSON API and the server-side login redirects.
+// During development Vite serves the app and forwards everything the Micronaut service owns to it: the JSON API and the
+// server-side login redirects.
 const backend = process.env.CREDVANE_BACKEND ?? 'http://localhost:9091';
+// Extra host names the dev server answers to (comma separated), for opening it from another machine.
+const devHosts = (process.env.CREDVANE_DEV_HOSTS ?? '')
+  .split(',')
+  .map((h) => h.trim())
+  .filter(Boolean);
 
 export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    allowedHosts: [
-        'glassbox.home'
-    ],
+    allowedHosts: devHosts,
     proxy: {
       '/api': backend,
       '/oauth': backend,

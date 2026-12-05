@@ -1,16 +1,15 @@
 package dev.credvane;
 
-import io.swagger.v3.oas.annotations.servers.Server;
 import io.micronaut.openapi.annotation.OpenAPIGroupInfo;
 import io.micronaut.runtime.Micronaut;
-import io.swagger.v3.oas.annotations.*;
-import io.swagger.v3.oas.annotations.info.*;
+import io.swagger.v3.oas.annotations.OpenAPIDefinition;
+import io.swagger.v3.oas.annotations.info.Info;
 
 @OpenAPIDefinition(
         info = @Info(
                 title = "credvane",
                 version = "0.0.1"
-        ), servers = @Server(url = "http://glassbox.home:9091/")
+        )
 )
 // The versioned admin API (/api/v1/admin) is published as its own document, "admin-v1", separate from the internal
 // "credvane" spec above: it is the stable contract automation (Terraform) consumes and the Go provider is generated

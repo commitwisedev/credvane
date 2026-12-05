@@ -110,7 +110,8 @@ export function IssuersPage() {
           })
         }
       >
-        Delete {deleting?.name}? Trust policies already written against it keep working; new ones can no longer pick it by name.
+        Delete {deleting?.name}? Trust policies already written against it keep working; new ones can no longer pick it
+        by name.
       </ConfirmModal>
     </>
   );

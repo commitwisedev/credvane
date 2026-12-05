@@ -30,7 +30,11 @@ describe('normalizeScopes', () => {
   });
 
   it('leaves unrelated scopes alone', () => {
-    expect(normalizeScopes(['repo'], ['repo', 'read:packages', 'workflow'], github)).toEqual(['repo', 'read:packages', 'workflow']);
+    expect(normalizeScopes(['repo'], ['repo', 'read:packages', 'workflow'], github)).toEqual([
+      'repo',
+      'read:packages',
+      'workflow',
+    ]);
   });
 });
 
@@ -47,14 +51,25 @@ const admin: Context = {
   userName: 'Root',
   admin: true,
   acting: null,
- 
+
   contactName: null,
-  contactEmail: null, openNotices: 0, version: '0.1.0', sourceUrl: 'https://github.com/commitwisedev/credvane',
+  contactEmail: null,
+  openNotices: 0,
+  version: '0.1.0',
+  sourceUrl: 'https://github.com/commitwisedev/credvane',
 };
 
 const sources: Source[] = [
   { id: 'github', name: 'GitHub', kind: 'builtin', baseUrl: null, settings: {}, scopes: github, revokes: true },
-  { id: 'apikey:openai', name: 'OpenAI', kind: 'apikey', baseUrl: null, settings: {}, scopes: { checked: false, groups: [] }, revokes: false },
+  {
+    id: 'apikey:openai',
+    name: 'OpenAI',
+    kind: 'apikey',
+    baseUrl: null,
+    settings: {},
+    scopes: { checked: false, groups: [] },
+    revokes: false,
+  },
 ];
 
 function page() {
@@ -138,8 +153,16 @@ describe('spec form scopes', () => {
 
 describe('archiving specs', () => {
   const live = {
-    id: 's1', name: 'Live spec', key: 'live', source: 'github', description: null, instructions: null,
-    scopes: [], allowUnverified: true, revokeReplaced: true, archivedAt: null,
+    id: 's1',
+    name: 'Live spec',
+    key: 'live',
+    source: 'github',
+    description: null,
+    instructions: null,
+    scopes: [],
+    allowUnverified: true,
+    revokeReplaced: true,
+    archivedAt: null,
   };
   const old = { ...live, id: 's2', name: 'Old spec', key: 'old', archivedAt: '2026-11-17T10:00:00Z' };
 

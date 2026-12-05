@@ -3,6 +3,7 @@ plugins {
     id("com.gradleup.shadow") version "9.4.1"
     id("org.asciidoctor.jvm.convert") version "4.0.5"
     id("io.micronaut.aot") version "5.0.2"
+    id("checkstyle")
 }
 
 // The version the app shows. Release images pass -PcredvaneVersion (the tag without its "v"); other builds say dev.
@@ -10,6 +11,12 @@ version = providers.gradleProperty("credvaneVersion").getOrElse("dev")
 group = "dev.credvane"
 
 apply from: "gradle/asciidoc.gradle"
+
+// Code style: config/checkstyle/checkstyle.xml, described in docs/develop/code-style.md. ./gradlew check runs it.
+checkstyle {
+    toolVersion = "10.21.4"
+    maxWarnings = 0
+}
 
 
 repositories {

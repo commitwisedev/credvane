@@ -79,7 +79,9 @@ export function CliLoginPage() {
         </Alert>
       ) : done === 'approved' && code ? (
         <Stack>
-          <Text>Paste this code into the terminal where you ran <code>credvane login</code>:</Text>
+          <Text>
+            Paste this code into the terminal where you ran <code>credvane login</code>:
+          </Text>
           <SecretValue value={code} />
           <Alert color="red" title="Never send this code to anyone">
             Paste it only into your own terminal. Whoever has it can read your credentials. Nobody from IT or security

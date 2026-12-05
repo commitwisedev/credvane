@@ -9,18 +9,39 @@ import { mockApi, renderApp } from '../../test/utils';
 import { NotificationsSettingsPage } from './settings/notifications';
 
 const admin: Context = {
-  orgName: 'Acme', orgCode: 'acme', userName: 'Root', admin: true, acting: null,
-  contactName: null, contactEmail: null, openNotices: 1, version: '0.1.0', sourceUrl: 'https://github.com/commitwisedev/credvane',
+  orgName: 'Acme',
+  orgCode: 'acme',
+  userName: 'Root',
+  admin: true,
+  acting: null,
+  contactName: null,
+  contactEmail: null,
+  openNotices: 1,
+  version: '0.1.0',
+  sourceUrl: 'https://github.com/commitwisedev/credvane',
 };
 
 const notice: AdminNotice = {
-  id: 'n1', event: 'OFFBOARDING_FINISHED', title: 'Alice was offboarded',
-  summary: 'Person: Alice\nRevoke these at the source by hand:', link: '/admin/users', createdAt: '2026-11-25T10:00:00Z',
+  id: 'n1',
+  event: 'OFFBOARDING_FINISHED',
+  title: 'Alice was offboarded',
+  summary: 'Person: Alice\nRevoke these at the source by hand:',
+  link: '/admin/users',
+  createdAt: '2026-11-25T10:00:00Z',
 };
 
 const unset: NotificationSettings = {
-  ownerEmails: true, emailConfigured: false, smtpHost: null, smtpPort: null, smtpSecurity: null, smtpUsername: null,
-  smtpPasswordSet: false, fromAddress: null, fromName: null, peopleWithoutEmail: 0, unencryptedAllowed: false,
+  ownerEmails: true,
+  emailConfigured: false,
+  smtpHost: null,
+  smtpPort: null,
+  smtpSecurity: null,
+  smtpUsername: null,
+  smtpPasswordSet: false,
+  fromAddress: null,
+  fromName: null,
+  peopleWithoutEmail: 0,
+  unencryptedAllowed: false,
 };
 
 const events: NotificationEventInfo[] = [
@@ -96,7 +117,11 @@ describe('notification settings', () => {
       'GET /api/context': { ...admin, openNotices: 0 },
       ...settingsRoutes,
       'POST /api/admin/notification-channels': (body: unknown) => ({
-        id: 'c1', createdAt: '2026-11-25T10:00:00Z', lastSentAt: null, lastError: null, ...(body as object),
+        id: 'c1',
+        createdAt: '2026-11-25T10:00:00Z',
+        lastSentAt: null,
+        lastError: null,
+        ...(body as object),
       }),
     });
     settingsPage();

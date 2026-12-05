@@ -10,18 +10,40 @@ import { AuditPage } from './AuditPage';
 import { AuditSettingsPage } from './settings/audit';
 
 const admin: Context = {
-  orgName: 'Acme', orgCode: 'acme', userName: 'Root', admin: true, acting: null,
-  contactName: null, contactEmail: null, openNotices: 0, version: '0.1.0', sourceUrl: 'https://github.com/commitwisedev/credvane',
+  orgName: 'Acme',
+  orgCode: 'acme',
+  userName: 'Root',
+  admin: true,
+  acting: null,
+  contactName: null,
+  contactEmail: null,
+  openNotices: 0,
+  version: '0.1.0',
+  sourceUrl: 'https://github.com/commitwisedev/credvane',
 };
 
 const record = (id: string, action: string, extra: Partial<AuditRecord> = {}): AuditRecord => ({
-  id, time: '2026-11-25T10:00:00Z', organization: 'acme', action, severity: 'notice',
-  actor: { type: 'person', id: 'u1', name: 'Root' }, subject: null, target: { type: 'spec', id: 's1' },
-  data: null, detail: 'Deploy key', schema: 1, ...extra,
+  id,
+  time: '2026-11-25T10:00:00Z',
+  organization: 'acme',
+  action,
+  severity: 'notice',
+  actor: { type: 'person', id: 'u1', name: 'Root' },
+  subject: null,
+  target: { type: 'spec', id: 's1' },
+  data: null,
+  detail: 'Deploy key',
+  schema: 1,
+  ...extra,
 });
 
 const retention: AuditRetention = {
-  retentionDays: null, minimumDays: 90, purgeAfter: null, cutoff: null, heldBackBy: null, toDelete: 0,
+  retentionDays: null,
+  minimumDays: 90,
+  purgeAfter: null,
+  cutoff: null,
+  heldBackBy: null,
+  toDelete: 0,
   oldestEntry: '2026-01-01T00:00:00Z',
 };
 
@@ -76,7 +98,10 @@ describe('audit log', () => {
     const { calls } = mockApi({
       'GET /api/context': admin,
       'GET /api/admin/audit?limit=100': { entries: [], nextCursor: null },
-      'GET /api/admin/audit?limit=100&minSeverity=warning': { entries: [record('w', 'CREDENTIAL_REVOKED')], nextCursor: null },
+      'GET /api/admin/audit?limit=100&minSeverity=warning': {
+        entries: [record('w', 'CREDENTIAL_REVOKED')],
+        nextCursor: null,
+      },
       'GET /api/admin/audit/actions': [],
       'GET /api/admin/settings/audit': retention,
     });
@@ -120,9 +145,13 @@ describe('audit settings', () => {
       'GET /api/admin/audit-streams': [],
       'GET /api/admin/audit-streams/presets': [
         {
-          id: 'splunk-hec', name: 'Splunk HTTP Event Collector', kind: 'HTTP',
-          url: 'https://splunk.example.com:8088/services/collector/raw', headerName: 'Authorization',
-          headerValuePrefix: 'Splunk ', hint: 'Use an HEC token.',
+          id: 'splunk-hec',
+          name: 'Splunk HTTP Event Collector',
+          kind: 'HTTP',
+          url: 'https://splunk.example.com:8088/services/collector/raw',
+          headerName: 'Authorization',
+          headerValuePrefix: 'Splunk ',
+          hint: 'Use an HEC token.',
         },
       ],
       'GET /api/admin/audit/actions': [],

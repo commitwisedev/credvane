@@ -26,9 +26,7 @@ export function AdminNotices() {
     <>
       <Alert color="orange" mb="md" icon={<IconBell size={18} />} aria-label="Notices">
         <Group justify="space-between" wrap="nowrap">
-          <Text size="sm">
-            {count === 1 ? '1 thing needs' : `${count} things need`} an admin&apos;s attention.
-          </Text>
+          <Text size="sm">{count === 1 ? '1 thing needs' : `${count} things need`} an admin&apos;s attention.</Text>
           <Button
             size="compact-sm"
             variant="light"
@@ -62,7 +60,12 @@ export function AdminNotices() {
                     </Text>
                     <Group justify="space-between" mt="sm">
                       {notice.link ? (
-                        <Anchor component={Link} to={link(notice.link, null)} size="sm" onClick={() => setOpened(false)}>
+                        <Anchor
+                          component={Link}
+                          to={link(notice.link, null)}
+                          size="sm"
+                          onClick={() => setOpened(false)}
+                        >
                           Open
                         </Anchor>
                       ) : (

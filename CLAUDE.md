@@ -38,6 +38,8 @@ cd server && mise exec -- ./gradlew test --tests '*SpecEditingTest'
 cd web && mise exec -- pnpm test        # Vitest
 cd web && mise exec -- pnpm typecheck
 mise run docs-check                     # every relative link and anchor in the Markdown resolves
+mise run lint                           # Checkstyle, oxlint and Prettier (docs/develop/code-style.md)
+mise run format                         # Prettier rewrites the web app
 mise run db-reset                       # drop the local credvane schema
 ```
 
