@@ -1,8 +1,8 @@
 plugins {
-    id("io.micronaut.application") version "5.0.2"
-    id("com.gradleup.shadow") version "9.4.1"
+    id("io.micronaut.application") version "5.1.0"
+    id("com.gradleup.shadow") version "9.6.1"
     id("org.asciidoctor.jvm.convert") version "4.0.5"
-    id("io.micronaut.aot") version "5.0.2"
+    id("io.micronaut.aot") version "5.1.0"
     id("checkstyle")
 }
 
@@ -57,7 +57,7 @@ dependencies {
     implementation("io.micronaut.reactor:micronaut-reactor")
     implementation("io.micronaut.security:micronaut-security-jwt")
     // Secret store backends.
-    implementation(platform("software.amazon.awssdk:bom:2.59.1"))
+    implementation(platform("software.amazon.awssdk:bom:2.59.15"))
     implementation("software.amazon.awssdk:secretsmanager")
     implementation("software.amazon.awssdk:sts") // web identity (EKS) and assume-role credentials
     implementation("io.micronaut.security:micronaut-security-oauth2")
@@ -73,12 +73,12 @@ dependencies {
     runtimeOnly("org.yaml:snakeyaml")
     testImplementation("org.apache.commons:commons-compress:1.28.0")
     testImplementation("org.testcontainers:testcontainers")
-    testImplementation("com.icegreen:greenmail:2.1.2") // an in-process SMTP server
+    testImplementation("com.icegreen:greenmail:2.1.16") // an in-process SMTP server
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.testcontainers:testcontainers-postgresql")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
-    aotPlugins platform("io.micronaut.platform:micronaut-platform:5.2.2")
+    aotPlugins platform("io.micronaut.platform:micronaut-platform:5.2.8")
     aotPlugins("io.micronaut.security:micronaut-security-aot")
 }
 
