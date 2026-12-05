@@ -170,6 +170,13 @@ class WorkloadIdentityApiTest extends ApiTestSupport {
         assertEquals(HttpStatus.UNAUTHORIZED, status(read("not-a-jwt")), "not a token of either kind");
         assertEquals(HttpStatus.UNAUTHORIZED, status(HttpRequest.GET("/api/v1/credentials/" + specKey)), "no token");
         assertEquals(HttpStatus.UNAUTHORIZED, status(read("cst_not-a-real-token")), "an unknown exchange token");
+
+        // A trusted issuer's token that no policy accepts is audited, with its subject and the reason.
+        assertTrue(auditEntries(get("/api/admin/audit?limit=500", ADMIN, null)).stream()
+                .anyMatch(e -> "CREDENTIAL_READ_REFUSED".equals(e.get("action"))
+                        && String.valueOf(e.get("detail")).contains("someone/else")
+                        && String.valueOf(e.get("detail")).contains("no trust policy matches")),
+                "the refused workload read is audited");
     }
 
     @Test

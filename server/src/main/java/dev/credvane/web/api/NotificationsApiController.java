@@ -37,7 +37,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-/** Settings → Notifications (email server, channels, recent emails) and the admin notices. Admins only. */
+/** Site settings → Notifications (email server, channels, recent emails) and the admin notices. Admins only. */
 @Controller("/api/admin")
 @Produces(MediaType.APPLICATION_JSON)
 @Secured(SecurityRule.IS_AUTHENTICATED)

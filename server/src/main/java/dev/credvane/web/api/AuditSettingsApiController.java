@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-/** Settings → Audit: how long entries are kept, and the streams that forward them to a SIEM. Admins only. */
+/** Audit and discovery → Retention and streams: how long entries are kept, and the streams that forward them to a SIEM. Admins only. */
 @Controller("/api/admin")
 @Produces(MediaType.APPLICATION_JSON)
 @Secured(SecurityRule.IS_AUTHENTICATED)

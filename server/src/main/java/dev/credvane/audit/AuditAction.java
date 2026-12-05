@@ -22,6 +22,9 @@ public enum AuditAction {
             AuditSeverity.NOTICE, "source", "hosts"),
     CREDENTIAL_READ("An application, workload or CLI session read a credential's value", AuditSeverity.INFO, "application",
             "via"),
+    CREDENTIAL_READ_REFUSED("A known caller was refused a credential: a token outside its specs, a revoked or "
+            + "expired token or CLI session, a workload token no trust policy accepts, or a reveal of someone else's "
+            + "value", AuditSeverity.WARNING, "application", "via", "spec", "reason"),
     CREDENTIAL_REVOKED("A credential was revoked in Credvane", AuditSeverity.WARNING, "sourceRevocation"),
 
     // ---- exchange tokens and admin API keys ----

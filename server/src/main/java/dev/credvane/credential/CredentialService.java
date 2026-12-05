@@ -132,6 +132,10 @@ public class CredentialService {
                 .orElseThrow(() -> CredvaneException.notFound("credential"));
         OrganizationUser owner = owner(credential);
         if (!access.canManageValues(principal, owner)) {
+            audit.record(AuditEvent.of(principal.org().id(), AuditAction.CREDENTIAL_READ_REFUSED)
+                    .actor(principal.user().id()).subject(owner.id()).target("credential", credential.id())
+                    .with("via", "reveal").with("reason", "only the owner may see the value")
+                    .detail("reveal refused: only the owner may see the value"));
             throw CredvaneException.notFound("credential");
         }
         SecretValue value = readValue(principal.org(), credential);

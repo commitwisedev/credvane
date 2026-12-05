@@ -45,11 +45,14 @@ public class Notifications {
     private final Notifier notifier;
     private final CredentialSpecRepository specs;
     private final OrganizationService organizations;
+    private final AdminNoticeRepository notices;
 
-    public Notifications(Notifier notifier, CredentialSpecRepository specs, OrganizationService organizations) {
+    public Notifications(Notifier notifier, CredentialSpecRepository specs, OrganizationService organizations,
+                         AdminNoticeRepository notices) {
         this.notifier = notifier;
         this.specs = specs;
         this.organizations = organizations;
+        this.notices = notices;
     }
 
     // ---- credentials ----
@@ -96,6 +99,34 @@ public class Notifications {
                     || event == NotificationEvent.CREDENTIAL_REVOKED_AT_SOURCE;
             publishFor(owner, event, everyone, title, lines, credentialLink(owner), "credential", after.id());
         });
+    }
+
+    /**
+     * A credential that just passed belongs to the same source account as other owners' credentials: a shared or
+     * borrowed token. It is accepted (Credvane has no shared secrets yet), but admins are told once per account while
+     * the notice is open.
+     */
+    public void sharedSourceAccount(Credential added, List<Credential> others) {
+        CredentialSpec spec = specs.findById(added.specId()).orElse(null);
+        String account = source(spec) + ":" + added.sourceSubject();
+        if (!notices.findByOrganizationIdAndEventAndTargetIdAndResolvedAtIsNull(added.organizationId(),
+                NotificationEvent.SHARED_SOURCE_ACCOUNT, account).isEmpty()) {
+            return;
+        }
+        Set<UUID> owners = new LinkedHashSet<>();
+        owners.add(added.userId());
+        others.forEach(c -> owners.add(c.userId()));
+        List<String> lines = new ArrayList<>();
+        lines.add("Source: " + source(spec) + ", account " + added.sourceSubject());
+        lines.add("Held by: " + String.join(", ", owners.stream()
+                .map(id -> organizations.user(added.organizationId(), id))
+                .map(o -> o.name() + (o.isIdentity() ? " (identity)" : "")).toList()));
+        lines.add("Each owner's credentials are checked separately, so one person can register a token from someone "
+                + "else's account. If the account is not meant to be shared, revoke the extra credentials and ask "
+                + "for each person's own token.");
+        notifier.publish(new Notification(added.organizationId(), NotificationEvent.SHARED_SOURCE_ACCOUNT, Set.of(),
+                true, owners.size() + " owners hold credentials for one " + source(spec) + " account", lines,
+                "/admin/users", "source_account", account));
     }
 
     /** A credential expires within {@code threshold} ("14 days", "3 days"). */

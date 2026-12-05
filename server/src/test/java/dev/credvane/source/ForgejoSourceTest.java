@@ -56,8 +56,12 @@ class ForgejoSourceTest {
     }
 
     private static CredentialSpec spec(String scopes) {
-        return new CredentialSpec(UUID.randomUUID(), UUID.randomUUID(), "n", "k", "forgejo", null, null, scopes, false,
-                null, Instant.EPOCH, true, null);
+        return spec(scopes, false);
+    }
+
+    private static CredentialSpec spec(String scopes, boolean allowUnverified) {
+        return new CredentialSpec(UUID.randomUUID(), UUID.randomUUID(), "n", "k", "forgejo", null, null, scopes,
+                allowUnverified, null, Instant.EPOCH, true, null);
     }
 
     @Test
@@ -138,8 +142,9 @@ class ForgejoSourceTest {
     @Test
     void checkSpecAcceptsCanonicalScopesAndRejectsRedundantOrUnknownOnes() {
         ForgejoSource forgejo = source(new GiteaSourceTest.StubHttp(200, "{}"));
-        assertTrue(forgejo.checkSpec(spec("write:repository,read:package"), settings(null)).valid());
-        assertTrue(forgejo.checkSpec(spec(""), settings(null)).valid());
+        assertTrue(forgejo.checkSpec(spec("write:repository,read:package,read:user"), settings(null)).valid());
+        assertTrue(forgejo.checkSpec(spec("write:user"), settings(null)).valid());
+        assertTrue(forgejo.checkSpec(spec("all"), settings(null)).valid());
 
         SpecCheck redundant = forgejo.checkSpec(spec("write:repository,read:repository"), settings(null));
         assertFalse(redundant.valid());
@@ -148,6 +153,25 @@ class ForgejoSourceTest {
         SpecCheck unknown = forgejo.checkSpec(spec("repo"), settings(null));
         assertFalse(unknown.valid());
         assertTrue(unknown.problems().get(0).contains("unknown Forgejo scope: repo"), unknown.problems().toString());
+    }
+
+    @Test
+    void aVerifiedSpecWithoutReadUserIsRefusedBecauseNoTokenCouldPass() {
+        ForgejoSource forgejo = source(new GiteaSourceTest.StubHttp(200, "{}"));
+        for (String scopes : new String[] {"read:package", ""}) {
+            SpecCheck check = forgejo.checkSpec(spec(scopes), settings(null));
+            assertFalse(check.valid(), scopes);
+            assertTrue(check.problems().get(0).contains("read:user"), check.problems().toString());
+        }
+        assertTrue(forgejo.checkSpec(spec("read:package", true), settings(null)).valid(),
+                "an attested spec does not need read:user");
+    }
+
+    @Test
+    void aTokenWithoutReadUserSaysSo() {
+        RouteHttp http = new RouteHttp().on("/user", 403, "{\"message\":\"token does not have at least one of "
+                + "required scope(s): [read:user]\"}");
+        assertTrue(source(http).inspect(SecretValue.of("tok"), settings(null)).note().contains("read:user"));
     }
 
     @Test

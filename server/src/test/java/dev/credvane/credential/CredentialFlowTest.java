@@ -5,6 +5,9 @@ import dev.credvane.audit.AuditService;
 import dev.credvane.common.CredvaneException;
 import dev.credvane.exchange.ExchangeTokenService;
 import dev.credvane.job.JobRunner;
+import dev.credvane.notification.AdminNotice;
+import dev.credvane.notification.AdminNoticeRepository;
+import dev.credvane.notification.NotificationEvent;
 import dev.credvane.org.Organization;
 import dev.credvane.org.OrganizationService;
 import dev.credvane.org.OrganizationUser;
@@ -31,6 +34,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -55,6 +59,7 @@ class CredentialFlowTest {
     @Inject JobRunner jobs;
     @Inject AuditService audit;
     @Inject MutableClock clock;
+    @Inject AdminNoticeRepository notices;
     @Inject @Client("/") HttpClient http;
 
     Principal admin;
@@ -454,6 +459,41 @@ class CredentialFlowTest {
     }
 
     @Test
+    void aSecondOwnerOfTheSameSourceAccountIsAcceptedAndAdminsAreToldOnce() throws Exception {
+        try (FakeGitea gitea = new FakeGitea()) {
+            gitea.token("gt-alice", 7, "alice-gitea", "all");
+            gitea.token("gt-alice-2", 7, "alice-gitea", "all");
+            sourceConfig.save(admin, "gitea", gitea.baseUrl(), Map.of());
+            CredentialSpec gs = specs.create(admin, "gitea-shared", "gitea", null, null, Set.of(), false, null);
+
+            credentials.submit(alice, null, gs.id(), SecretValue.of("gt-alice"));
+            jobs.runDue();
+            assertTrue(sharedNotices().isEmpty(), "one owner is not shared");
+
+            // Bob registers a token from Alice's account: accepted, and the admins hear about it.
+            Credential bobs = credentials.submit(bob, null, gs.id(), SecretValue.of("gt-alice-2"));
+            jobs.runDue();
+            assertEquals(CredentialState.ACTIVE, credentials.get(bob, bobs.id()).state());
+            List<AdminNotice> shared = sharedNotices();
+            assertEquals(1, shared.size());
+            assertEquals("gitea:user 7", shared.get(0).targetId());
+            assertTrue(shared.get(0).summary().contains("alice@example.com"), shared.get(0).summary());
+            assertTrue(shared.get(0).summary().contains("bob@example.com"), shared.get(0).summary());
+
+            // A third holder does not raise a second notice while the first is open.
+            Principal carol = person(admin.org(), "carol@example.com");
+            credentials.submit(carol, null, gs.id(), SecretValue.of("gt-alice"));
+            jobs.runDue();
+            assertEquals(1, sharedNotices().size());
+        }
+    }
+
+    private List<AdminNotice> sharedNotices() {
+        return notices.findByOrganizationIdAndEventAndTargetIdAndResolvedAtIsNull(admin.org().id(),
+                NotificationEvent.SHARED_SOURCE_ACCOUNT, "gitea:user 7");
+    }
+
+    @Test
     void ownersCredentialsAreHiddenFromOthersIncludingAdmins() {
         source.accept("good-5");
         Credential c = submitAndValidate(alice, null, "good-5");
@@ -461,6 +501,11 @@ class CredentialFlowTest {
         assertThrows(CredvaneException.class, () -> credentials.reveal(bob, c.id()));
         assertThrows(CredvaneException.class, () -> credentials.reveal(admin, c.id()));
         assertThrows(CredvaneException.class, () -> credentials.list(admin, alice.user().id()));
+        // Both refused reveals are on Alice's record, with who tried.
+        List<AuditEntry> refused = refusals();
+        assertEquals(2, refused.size(), refused.toString());
+        assertTrue(refused.stream().anyMatch(e -> admin.user().id().equals(e.actorId())));
+        assertTrue(refused.stream().anyMatch(e -> bob.user().id().equals(e.actorId())));
     }
 
     @Test
@@ -617,6 +662,17 @@ class CredentialFlowTest {
                 .bearerAuth(token.value())));
         assertEquals(HttpStatus.FORBIDDEN, statusOf(HttpRequest.GET("/api/v1/credentials/" + UUID.randomUUID())
                 .bearerAuth(token.value())));
+
+        // The four refusals by a real token are audited against its owner; the unknown token is not.
+        List<AuditEntry> refused = refusals();
+        assertEquals(4, refused.size(), refused.toString());
+        assertTrue(refused.stream().allMatch(e -> token.token().id().equals(e.exchangeTokenId())));
+        assertTrue(refused.stream().anyMatch(e -> e.detail().contains("other-key")), refused.toString());
+    }
+
+    private List<AuditEntry> refusals() {
+        return audit.forSubject(alice.org().id(), alice.user().id()).stream()
+                .filter(e -> "CREDENTIAL_READ_REFUSED".equals(e.action())).toList();
     }
 
     @Test
@@ -632,6 +688,13 @@ class CredentialFlowTest {
         clock.advance(Duration.ofMinutes(6));
         assertEquals(HttpStatus.UNAUTHORIZED, statusOf(HttpRequest.GET("/api/v1/credentials")
                 .bearerAuth(expiring.value())));
+
+        List<AuditEntry> refused = refusals();
+        assertEquals(2, refused.size(), refused.toString());
+        assertTrue(refused.stream().anyMatch(e -> e.detail().equals("gone: the exchange token is revoked")),
+                refused.toString());
+        assertTrue(refused.stream().anyMatch(e -> e.detail().equals("short: the exchange token has expired")),
+                refused.toString());
     }
 
     @Test

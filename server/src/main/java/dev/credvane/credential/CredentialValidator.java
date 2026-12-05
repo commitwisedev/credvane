@@ -188,7 +188,8 @@ public class CredentialValidator {
             }
             case UNVERIFIABLE -> {
                 if (!spec.allowUnverified()) {
-                    reason = "the source cannot verify this credential's scopes and the spec does not allow that";
+                    reason = "the source cannot verify this credential's scopes and the spec does not allow that"
+                            + (inspection.note().isBlank() ? "" : ": " + inspection.note());
                     next = first ? rejected(credential, reason, now)
                             : credential.validated(CredentialState.DEGRADED, reason, credential.verification(),
                             subject, expiry, now);
@@ -219,6 +220,21 @@ public class CredentialValidator {
         if (next.state() == CredentialState.ACTIVE) {
             retireOlderValues(org, spec, next);
         }
+        if (first && next.state() == CredentialState.ACTIVE && subject != null) {
+            List<Credential> shared = sharedAccount(spec, next, subject);
+            if (!shared.isEmpty()) {
+                notifications.sharedSourceAccount(next, shared);
+            }
+        }
+    }
+
+    /** Other owners' live credentials for the same account at the same source. */
+    private List<Credential> sharedAccount(CredentialSpec spec, Credential candidate, String subject) {
+        return credentials.findByOrganizationIdAndSourceSubjectAndStateIn(candidate.organizationId(), subject,
+                        List.of(CredentialState.ACTIVE, CredentialState.DEGRADED)).stream()
+                .filter(c -> !c.userId().equals(candidate.userId()))
+                .filter(c -> specs.findById(c.specId()).map(s -> s.source().equals(spec.source())).orElse(false))
+                .toList();
     }
 
     /**

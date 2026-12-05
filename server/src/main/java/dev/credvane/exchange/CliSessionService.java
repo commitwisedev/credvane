@@ -153,10 +153,23 @@ public class CliSessionService {
         }
         Instant now = clock.instant();
         return sessions.findByTokenHash(ExchangeTokenService.hash(presented))
-                .filter(s -> s.isActive(now))
+                .filter(s -> usable(s, now))
                 .flatMap(s -> users.findById(s.userId()).filter(OrganizationUser::isActive)
                         .flatMap(u -> organizations.findById(s.organizationId())
                                 .map(org -> new Authenticated(sessions.update(s.usedAt(now)), org, u))));
+    }
+
+    /** Whether a known session may still be used; a revoked or expired one is refused and audited. */
+    private boolean usable(CliSession s, Instant now) {
+        if (s.isActive(now)) {
+            return true;
+        }
+        String reason = s.status() != TokenStatus.ACTIVE ? "the CLI session is " + s.status().name()
+                .toLowerCase(java.util.Locale.ROOT) : "the CLI session has expired";
+        audit.record(AuditEvent.of(s.organizationId(), AuditAction.CREDENTIAL_READ_REFUSED).actor(s.userId())
+                .subject(s.userId()).with("application", "cli: " + s.client()).with("via", "session")
+                .with("reason", reason).detail("cli: " + s.client() + ": " + reason));
+        return false;
     }
 
     /** The person's own CLI sessions, newest first. */

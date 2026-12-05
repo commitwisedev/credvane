@@ -22,7 +22,7 @@ import io.micronaut.serde.annotation.Serdeable;
 import java.util.List;
 import java.util.UUID;
 
-/** The OIDC issuers an organization has configured for workload trust (Admin → Identities → Issuers). */
+/** The OIDC issuers an organization has configured for workload trust (People and workloads → Issuers). */
 @Controller("/api/admin/issuers")
 @Produces(MediaType.APPLICATION_JSON)
 @Secured(SecurityRule.IS_AUTHENTICATED)

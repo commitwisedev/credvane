@@ -144,12 +144,28 @@ public class ExchangeTokenService {
         }
         Instant now = clock.instant();
         return tokens.findByTokenHash(hash(presented))
-                .filter(t -> t.status() == TokenStatus.ACTIVE && t.expiry().isAfter(now))
+                .filter(t -> usable(t, now))
                 .flatMap(t -> users.findById(t.userId()).filter(OrganizationUser::isActive)
                         .flatMap(u -> organizations.findById(t.organizationId()).map(org -> {
                             ExchangeToken used = tokens.update(t.usedAt(now));
                             return new Authenticated(used, org, u, specIds(t.id()));
                         })));
+    }
+
+    /**
+     * Whether a known token may still be used. A revoked or expired one is refused and audited: it was real once, so
+     * the entry names its owner and application. A value that matches no token is not audited (anyone can send one).
+     */
+    private boolean usable(ExchangeToken t, Instant now) {
+        String reason = t.status() != TokenStatus.ACTIVE ? "the exchange token is " + t.status().name()
+                .toLowerCase(java.util.Locale.ROOT) : !t.expiry().isAfter(now) ? "the exchange token has expired" : null;
+        if (reason == null) {
+            return true;
+        }
+        audit.record(AuditEvent.of(t.organizationId(), AuditAction.CREDENTIAL_READ_REFUSED).subject(t.userId())
+                .token(t.id()).with("application", t.application()).with("via", "token").with("reason", reason)
+                .detail(t.application() + ": " + reason));
+        return false;
     }
 
     private static byte[] randomBytes() {
