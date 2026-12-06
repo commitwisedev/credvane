@@ -125,7 +125,7 @@ public class DependencyService {
         for (SpecUsage u : usage) {
             u.dependents().stream().filter(Dependent::active).map(Dependent::application).forEach(applications::add);
             if (u.current() != null && u.current().sourceSubject() != null) {
-                accounts.add(u.spec().source() + ":" + u.current().sourceSubject());
+                accounts.add(u.spec().source() + ":" + u.current().sourceAccount());
             }
         }
         long activeTokens = tokens.findByOrganizationIdAndUserIdOrderByCreatedAtDesc(admin.org().id(), userId).stream()

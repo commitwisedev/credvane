@@ -89,7 +89,7 @@ public class CredentialsApiController {
     static SpecUsageDto toDto(DependencyService.SpecUsage u) {
         Credential c = u.current();
         return new SpecUsageDto(u.spec().id().toString(), u.spec().name(), u.spec().key(), u.spec().source(),
-                c == null ? null : new CurrentCredentialDto(c.id().toString(), c.state().name(), c.sourceSubject(),
+                c == null ? null : new CurrentCredentialDto(c.id().toString(), c.state().name(), c.sourceAccount(),
                         c.expiry()),
                 u.dependents().stream().map(d -> new DependentDto(d.id().toString(), d.kind().name(), d.application(),
                         d.status(), d.expiry(), d.lastReadAt(), d.recentReads())).toList());
@@ -150,7 +150,7 @@ public class CredentialsApiController {
         return new CredentialDto(c.id().toString(), c.specId().toString(),
                 spec == null ? "(deleted spec)" : spec.name(), spec == null ? "" : spec.source(),
                 c.state().name(), c.stateReason(), c.verification() == null ? null : c.verification().name(),
-                c.sourceSubject(), c.lastValidatedAt(), c.expiry(), c.state() == CredentialState.PENDING,
+                c.sourceAccount(), c.lastValidatedAt(), c.expiry(), c.state() == CredentialState.PENDING,
                 c.valueReference() != null,
                 c.state() != CredentialState.REVOKED && c.state() != CredentialState.REJECTED, c.createdAt(),
                 c.state() == CredentialState.REVOKED && CredentialValidator.REPLACED.equals(c.sourceRevocation()),

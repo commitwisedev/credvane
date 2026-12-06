@@ -38,7 +38,7 @@ Credvane calls `GET /api/v1/user` with the token.
 
 | Gitea answers | Result |
 |---|---|
-| `200` with the user | **Active**, attested. The account is recorded as `user <id>` (the numeric id, so renaming the user is not a different account) |
+| `200` with the user | **Active**, attested. The account is matched on `user <id>` (the numeric id, so renaming the user is not a different account) and shown with the login, as `alice (user 7)` |
 | `403` "token does not have at least one of required scope(s): [read:user]" | **Active**, attested, **account unknown**. The token is valid but lacks the `read:user` scope, so Credvane cannot see whose it is |
 | `401` | The token is wrong, deleted or its owner is gone: **Rejected** on first check, **Revoked** later |
 | Anything else (a 403 for another reason, a 5xx, a login page), or no answer | Unknown: Credvane retries and the credential stays as it is |

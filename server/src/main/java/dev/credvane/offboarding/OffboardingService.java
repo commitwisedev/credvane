@@ -155,7 +155,7 @@ public class OffboardingService {
                 note = e.getMessage();
             }
             credentialOutcomes.add(new OffboardingReport.CredentialOutcome(credential.id().toString(), specName,
-                    source, credential.sourceSubject(), result, note));
+                    source, credential.sourceAccount(), result, note));
         }
 
         // 5. The report.

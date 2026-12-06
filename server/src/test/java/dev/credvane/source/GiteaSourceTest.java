@@ -52,6 +52,7 @@ class GiteaSourceTest {
         Inspection i = source(http).inspect(SecretValue.of("tok"), settings("https://gitea.example.com/api/v1"));
         assertEquals(Liveness.LIVE, i.liveness());
         assertEquals(Optional.of("user 7"), i.sourceSubject(), "the id, so a rename is not a different account");
+        assertEquals(Optional.of("alice"), i.sourceAccountName());
         assertTrue(i.grantedScopes().isEmpty(), "Gitea cannot report scopes");
         assertTrue(i.expiresAt().isEmpty(), "or expiry");
         assertEquals("GET https://gitea.example.com/api/v1/user", http.calls.get(0));
