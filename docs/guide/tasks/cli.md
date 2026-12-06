@@ -20,13 +20,16 @@ the [roadmap](../../roadmap.md) (B2).
 
 ## Install
 
-Download the archive for your system from the [releases](https://github.com/commitwisedev/credvane-cli/releases): `credvane_<version>_<os>_<arch>`
-for Linux, macOS and Windows on amd64 and arm64. Check it against `SHA256SUMS` from the same release:
+Download the archive for your system from the [releases](https://github.com/commitwisedev/credvane-cli/releases): `credvane_<os>_<arch>`
+for Linux, macOS and Windows on amd64 and arm64 (v0.1.0 had the version in the name). Check it against `SHA256SUMS`
+from the same release. For the newest release on Linux amd64:
 
 ```bash
+base=https://github.com/commitwisedev/credvane-cli/releases/latest/download
+curl -fsSLO "$base/credvane_linux_amd64.tar.gz" -O "$base/SHA256SUMS"
 sha256sum --ignore-missing -c SHA256SUMS
-tar -xzf credvane_v0.1.0_linux_amd64.tar.gz
-install credvane_v0.1.0_linux_amd64/credvane ~/.local/bin/
+tar -xzf credvane_linux_amd64.tar.gz
+install credvane_linux_amd64/credvane ~/.local/bin/
 ```
 
 Or build it with Go 1.26 or later:
@@ -40,7 +43,7 @@ Each release is signed and has a build provenance attestation, both made by the 
 is no key to download). Check either before you trust the checksums:
 
 ```bash
-gh attestation verify credvane_v0.1.0_linux_amd64.tar.gz -R commitwisedev/credvane-cli
+gh attestation verify credvane_linux_amd64.tar.gz -R commitwisedev/credvane-cli
 ```
 
 ```bash
