@@ -224,7 +224,7 @@ public class AccessReviewService {
         List<String> readers = usage.dependents().stream().filter(DependencyService.Dependent::active)
                 .map(DependencyService.Dependent::application).distinct().toList();
         return new ItemSnapshot(owner.name(), owner.isIdentity(), usage.spec().name(), usage.spec().key(),
-                List.copyOf(usage.spec().scopeSet()), usage.spec().source(), c.sourceSubject(), c.state().name(),
+                List.copyOf(usage.spec().scopeSet()), usage.spec().source(), c.sourceAccount(), c.state().name(),
                 c.stateReason(), c.verification() == null ? null : c.verification().name(), c.expiry(),
                 c.createdAt(), lastRead, reads, readers);
     }

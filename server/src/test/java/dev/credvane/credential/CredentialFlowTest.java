@@ -424,6 +424,7 @@ class CredentialFlowTest {
             assertEquals(CredentialState.ACTIVE, g.state());
             assertEquals(Verification.ATTESTED, g.verification());
             assertEquals("user 7", g.sourceSubject());
+            assertEquals("alice-gitea (user 7)", g.sourceAccount(), "the login is shown, the id is matched");
 
             // A valid token that lacks read:user works, but whose it is cannot be seen.
             Credential narrow = credentials.submit(alice, null, second.id(), SecretValue.of("gt-narrow"));
@@ -477,6 +478,7 @@ class CredentialFlowTest {
             List<AdminNotice> shared = sharedNotices();
             assertEquals(1, shared.size());
             assertEquals("gitea:user 7", shared.get(0).targetId());
+            assertTrue(shared.get(0).summary().contains("account alice-gitea (user 7)"), shared.get(0).summary());
             assertTrue(shared.get(0).summary().contains("alice@example.com"), shared.get(0).summary());
             assertTrue(shared.get(0).summary().contains("bob@example.com"), shared.get(0).summary());
 

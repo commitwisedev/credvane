@@ -256,7 +256,7 @@ public class AdminApiController {
         List<LeakCredentialDto> credentials = report.credentials().stream().map(m -> new LeakCredentialDto(
                 m.credential().id().toString(), m.credential().state().name(), m.credential().stateReason(),
                 m.spec() == null ? "(deleted spec)" : m.spec().name(), m.spec() == null ? "" : m.spec().key(),
-                m.spec() == null ? "" : m.spec().source(), m.credential().sourceSubject(),
+                m.spec() == null ? "" : m.spec().source(), m.credential().sourceAccount(),
                 m.owner().id().toString(), m.owner().name(), m.owner().email(), m.owner().isIdentity(),
                 m.owner().isActive(),
                 m.credential().state() != CredentialState.REVOKED && m.credential().state() != CredentialState.REJECTED,

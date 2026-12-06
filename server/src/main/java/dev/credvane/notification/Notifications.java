@@ -117,7 +117,7 @@ public class Notifications {
         owners.add(added.userId());
         others.forEach(c -> owners.add(c.userId()));
         List<String> lines = new ArrayList<>();
-        lines.add("Source: " + source(spec) + ", account " + added.sourceSubject());
+        lines.add("Source: " + source(spec) + ", account " + added.sourceAccount());
         lines.add("Held by: " + String.join(", ", owners.stream()
                 .map(id -> organizations.user(added.organizationId(), id))
                 .map(o -> o.name() + (o.isIdentity() ? " (identity)" : "")).toList()));
@@ -199,7 +199,7 @@ public class Notifications {
             lines.add("Credential: " + specName(match.spec()) + ", owned by " + match.owner().name() + ", state "
                     + match.credential().state().name().toLowerCase(java.util.Locale.ROOT)
                     + (match.credential().sourceSubject() == null ? ""
-                    : ", account " + match.credential().sourceSubject()));
+                    : ", account " + match.credential().sourceAccount()));
         }
         if (report.token() != null) {
             if (!report.token().owner().isIdentity()) {
@@ -310,7 +310,7 @@ public class Notifications {
         List<String> lines = new ArrayList<>();
         lines.add("Spec: " + specName(spec) + (spec == null ? "" : " (" + spec.key() + ")"));
         lines.add("Source: " + source(spec) + (credential.sourceSubject() == null ? ""
-                : ", account " + credential.sourceSubject()));
+                : ", account " + credential.sourceAccount()));
         lines.add("Belongs to: " + owner.name() + (owner.isIdentity() ? " (identity)" : ""));
         Instant expiry = credential.expiry();
         if (expiry != null) {

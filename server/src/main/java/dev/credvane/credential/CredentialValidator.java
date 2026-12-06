@@ -194,12 +194,16 @@ public class CredentialValidator {
                             : credential.validated(CredentialState.DEGRADED, reason, credential.verification(),
                             subject, expiry, now);
                 } else {
-                    next = checkSubject(credential, subject, now).orElseGet(() -> credential.validated(
+                    next = checkSubject(credential, inspection, now).orElseGet(() -> credential.validated(
                             CredentialState.ACTIVE, null, Verification.ATTESTED, subject, expiry, now));
                 }
             }
-            default -> next = checkSubject(credential, subject, now).orElseGet(() -> credential.validated(
+            default -> next = checkSubject(credential, inspection, now).orElseGet(() -> credential.validated(
                     CredentialState.ACTIVE, null, Verification.VERIFIED, subject, expiry, now));
+        }
+        Optional<String> accountName = inspection.sourceAccountName();
+        if (accountName.isPresent() && subject != null && subject.equals(next.sourceSubject())) {
+            next = next.withSourceAccountName(accountName.get());
         }
         if (first && next.state() == CredentialState.ACTIVE) {
             Optional<Credential> clash = subjectClash(spec, next, subject);
@@ -290,10 +294,12 @@ public class CredentialValidator {
     }
 
     /** A credential whose source account changed since it was first validated is degraded. */
-    private Optional<Credential> checkSubject(Credential credential, String subject, Instant now) {
+    private Optional<Credential> checkSubject(Credential credential, Inspection inspection, Instant now) {
+        String subject = inspection.sourceSubject().orElse(null);
         if (subject != null && credential.sourceSubject() != null && !subject.equals(credential.sourceSubject())) {
+            String newAccount = Credential.accountLabel(subject, inspection.sourceAccountName().orElse(null));
             return Optional.of(credential.validated(CredentialState.DEGRADED,
-                    "the source account changed from " + credential.sourceSubject() + " to " + subject,
+                    "the source account changed from " + credential.sourceAccount() + " to " + newAccount,
                     credential.verification(), null, null, now));
         }
         return Optional.empty();

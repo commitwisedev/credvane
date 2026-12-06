@@ -88,6 +88,7 @@ class ForgejoSourceTest {
         Inspection i = source(http).inspect(SecretValue.of("gto_0123456789abcdef"), settings("https://forgejo.example.com"));
         assertEquals(Liveness.LIVE, i.liveness());
         assertEquals(Optional.of("user 7"), i.sourceSubject());
+        assertEquals(Optional.of("alice"), i.sourceAccountName(), "the login, shown next to the id");
         // read:repository is folded into write:repository, matching how Forgejo stores and reports it.
         assertEquals(Optional.of(Set.of("write:repository")), i.grantedScopes());
         assertEquals("GET https://forgejo.example.com/api/v1/user", http.calls.get(0));

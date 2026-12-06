@@ -128,7 +128,7 @@ class LeakApiTest extends ApiTestSupport {
         Credential c = credentialRows.findById(id).orElseThrow();
         credentialRows.update(new Credential(c.id(), c.organizationId(), c.userId(), c.specId(), c.valueReference(),
                 c.state(), c.stateReason(), c.verification(), c.sourceSubject(), c.expiry(), c.lastValidatedAt(),
-                c.sourceRevocation(), c.createdAt(), c.updatedAt(), null, c.destination()));
+                c.sourceRevocation(), c.createdAt(), c.updatedAt(), null, c.destination(), c.sourceAccountName()));
         assertTrue(credentials(leak("older-key-1")).isEmpty());
 
         clock.advance(Duration.ofHours(7));
