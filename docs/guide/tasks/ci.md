@@ -137,7 +137,7 @@ The messages are the CLI's ([all of them](cli.md#when-something-goes-wrong)); th
 |---|---|---|
 | `this job has no OIDC token` | Actions: no `id-token: write` (Forgejo: `enable-openid-connect: true`), or a fork pull request | Add the permission; forks cannot read |
 | `$CREDVANE_ID_TOKEN is empty` | GitLab: the job has no `id_tokens:` stanza | Add it with the policy's audience |
-| `Credvane did not trust the OIDC token` | The issuer is not configured, or the token is expired (`401`) | Check **People and workloads → Issuers** |
+| `Credvane did not trust the OIDC token` | No enabled trust policy names the token's issuer (not configured, or its policies are switched off), or the token is expired (`401`) | Check **People and workloads → Issuers**, and that one of its policies is on |
 | `no trust policy lets this token read ...` | No policy matches the token (`403`); the message lists its issuer, audience and claims | Compare them with the policy |
 | `the identity holds no active credential for ...` | Nothing active for that spec (`404`) | Add or fix the identity's credential |
 | `several trust policies match this token` | `409` | Set `policy` |
