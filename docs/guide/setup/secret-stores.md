@@ -34,9 +34,6 @@ store on **Secrets → Secret store**.
 | **Azure Key Vault** | Your values in your Azure subscription. See [below](#azure-key-vault). |
 | **Google Secret Manager** | Your values in your Google Cloud project. See [below](#google-secret-manager). |
 
-Organizations that set up "my own OpenBao" before the OpenBao backend existed keep that setting; it is offered only to
-them. New setups choose **OpenBao**, which can also sign in with AppRole.
-
 ## Credvane's own (platform) secret store
 
 Configured once at startup, from the environment. `CREDVANE_SECRET_STORE_PLATFORM_TYPE` picks the backend; it reuses
@@ -53,6 +50,23 @@ refuses to start. Local development configures the platform store with the same 
 the environment at all. In the tables below, ✓\* marks a field that is required only when its `AUTH` value applies, and
 every `CREDVANE_SECRET_STORE_*` variable is shown without that prefix.
 
+### Where Credvane writes
+
+Everything Credvane writes to its platform store is under `credvane/`, inside your own `PREFIX`. `PREFIX` is empty by
+default; set it to your company's or team's name when the store also holds other secrets.
+
+| What | Path (OpenBao or Vault, mount `secret`) | With `PREFIX=example-org` |
+|---|---|---|
+| The value-fingerprint key | `secret/credvane/value-fingerprint-key` | `secret/example-org/credvane/value-fingerprint-key` |
+| An organization's settings secrets | `secret/credvane/orgs/<org>/config/...` | `secret/example-org/credvane/orgs/<org>/config/...` |
+| Credential values, for an organization on Credvane's platform store | `secret/credvane/orgs/<org>/credentials/<id>` | `secret/example-org/credvane/orgs/<org>/credentials/<id>` |
+
+AWS names use the same path (`example-org/credvane/orgs/...`). Azure Key Vault and Google Secret Manager names cannot
+hold a slash, so each slash becomes a dash (`example-org-credvane-orgs-...`). A policy for Credvane's identity covers
+`<prefix>/credvane/` and nothing else.
+
+An organization's own store (below) is different: there, `Path prefix` is where Credvane writes, `credvane` by default.
+
 ### `bao` / `vault` — OpenBao / HashiCorp Vault (full settings)
 
 `vault` is `bao` plus `NAMESPACE`. See [HashiCorp Vault and OpenBao](#hashicorp-vault-and-openbao).
@@ -62,7 +76,7 @@ every `CREDVANE_SECRET_STORE_*` variable is shown without that prefix.
 | `ADDRESS` | ✓ | — | always |
 | `NAMESPACE` | | — | `vault` only (Vault Enterprise / HCP) |
 | `MOUNT` | | `secret` | always |
-| `PREFIX` | | `credvane` | always |
+| `PREFIX` | | empty | always; Credvane adds `credvane/` ([where Credvane writes](#where-credvane-writes)) |
 | `AUTH` | | `token` | `token` or `approle` |
 | `TOKEN` | ✓\* | — | `AUTH=token` (secret) |
 | `ROLE_ID` | ✓\* | — | `AUTH=approle` |
@@ -76,7 +90,7 @@ See [AWS Secrets Manager](#aws-secrets-manager).
 | Variable | Req. | Default | Applies |
 |---|---|---|---|
 | `REGION` | ✓ | — | always |
-| `PREFIX` | | `credvane/` | always |
+| `PREFIX` | | empty | always; Credvane adds `credvane/` |
 | `KMS_KEY_ID` | | — | optional customer managed key |
 | `AUTH` | | `default` | `default` (credential chain) or `access-key` |
 | `ACCESS_KEY_ID` | ✓\* | — | `AUTH=access-key` |
@@ -92,7 +106,7 @@ See [Azure Key Vault](#azure-key-vault). For `workload-identity`, Azure also rea
 | Variable | Req. | Default | Applies |
 |---|---|---|---|
 | `VAULT_URL` | ✓ | — | always |
-| `PREFIX` | | `credvane-` | always |
+| `PREFIX` | | empty | always; Credvane adds `credvane-` |
 | `AUTH` | | `client-secret` | `client-secret`, `workload-identity`, or `managed-identity` |
 | `TENANT_ID` | ✓\* | — | `AUTH=client-secret` |
 | `CLIENT_ID` | ✓\* | — | `AUTH=client-secret` |
@@ -108,7 +122,7 @@ See [Google Secret Manager](#google-secret-manager).
 | Variable | Req. | Default | Applies |
 |---|---|---|---|
 | `PROJECT_ID` | ✓ | — | always |
-| `PREFIX` | | `credvane-` | always |
+| `PREFIX` | | empty | always; Credvane adds `credvane-` |
 | `AUTH` | | `service-account-key` | `service-account-key` or `metadata` (workload identity) |
 | `SERVICE_ACCOUNT_KEY` | ✓\* | — | `AUTH=service-account-key` (secret; the JSON contents) |
 | `ENDPOINT` | | `https://secretmanager.googleapis.com` | regional endpoint only |

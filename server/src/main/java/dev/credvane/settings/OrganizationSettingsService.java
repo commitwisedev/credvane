@@ -8,7 +8,6 @@ import dev.credvane.credential.CredentialRepository;
 import dev.credvane.org.Organization;
 import dev.credvane.org.OrganizationRepository;
 import dev.credvane.org.Principal;
-import dev.credvane.source.OutboundUrlGuard;
 import dev.credvane.secretstore.InMemorySecretStore;
 import dev.credvane.secretstore.PlatformSecrets;
 import dev.credvane.secretstore.SecretStoreBackend;
@@ -31,33 +30,27 @@ import java.util.regex.Pattern;
 /**
  * An organization's settings, in sections: profile (name, email domain, contact), admin groups, single sign-on,
  * secret store and exchange tokens. Admin people are managed through {@link dev.credvane.org.OrganizationService}. Ordinary values are
- * columns on the organization. Secrets (an external secret store's access token) are written to
- * Credvane's own OpenBao and only their path is saved on the organization, so they can be replaced but never read back.
+ * columns on the organization. Secrets (a secret store backend's keys and tokens) are written to Credvane's own
+ * (platform) secret store and only their path is saved on the organization, so they can be replaced but never read back.
  */
 @Singleton
 public class OrganizationSettingsService {
 
     public enum StoreMode {
-        /** Credvane's own OpenBao. */
+        /** Credvane's own (platform) secret store. */
         MANAGED,
-        /** An OpenBao the organization runs. */
-        EXTERNAL,
         /** In memory; development only. */
         MEMORY,
         /** One of the {@link dev.credvane.secretstore.SecretStoreBackend}s (AWS, Azure, Google, Vault...). */
         BACKEND
     }
 
-    /**
-     * {@code uri}, {@code mount} and {@code token} are for an organization's own OpenBao; {@code backend},
-     * {@code settings} and {@code secrets} for a {@link StoreMode#BACKEND} (a blank secret keeps the stored one).
-     */
-    public record SecretStoreInput(StoreMode mode, @Nullable String uri, @Nullable String mount,
-                                   @Nullable String token, @Nullable String backend,
-                                   @Nullable Map<String, String> settings, @Nullable Map<String, String> secrets) {
+    /** {@code backend}, {@code settings} and {@code secrets} are for a {@link StoreMode#BACKEND} (a blank secret keeps the stored one). */
+    public record SecretStoreInput(StoreMode mode, @Nullable String backend, @Nullable Map<String, String> settings,
+                                   @Nullable Map<String, String> secrets) {
 
-        public SecretStoreInput(StoreMode mode, @Nullable String uri, @Nullable String mount, @Nullable String token) {
-            this(mode, uri, mount, token, null, null, null);
+        public SecretStoreInput(StoreMode mode) {
+            this(mode, null, null, null);
         }
     }
 
@@ -67,24 +60,20 @@ public class OrganizationSettingsService {
 
     private static final Pattern CLAIM = Pattern.compile("[A-Za-z0-9_:./-]{1,100}");
     private static final Pattern DOMAIN = Pattern.compile("([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,}");
-    private static final Pattern MOUNT = Pattern.compile("[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*");
     private static final Duration MAX_TOKEN_LIFETIME = Duration.ofDays(365);
 
     private final OrganizationRepository organizations;
     private final CredentialRepository credentials;
     private final PlatformSecrets platform;
     private final SecretStoreRegistry stores;
-    private final OutboundUrlGuard guard;
     private final AuditService audit;
 
     public OrganizationSettingsService(OrganizationRepository organizations, CredentialRepository credentials,
-                                       PlatformSecrets platform, SecretStoreRegistry stores, OutboundUrlGuard guard,
-                                       AuditService audit) {
+                                       PlatformSecrets platform, SecretStoreRegistry stores, AuditService audit) {
         this.organizations = organizations;
         this.credentials = credentials;
         this.platform = platform;
         this.stores = stores;
-        this.guard = guard;
         this.audit = audit;
     }
 
@@ -102,11 +91,11 @@ public class OrganizationSettingsService {
         if (stores.usesBackend(org)) {
             return StoreMode.BACKEND;
         }
-        return org.externalSecretStore() ? StoreMode.EXTERNAL : StoreMode.MANAGED;
+        return StoreMode.MANAGED;
     }
 
     public Set<StoreMode> availableModes() {
-        Set<StoreMode> modes = new LinkedHashSet<>(Set.of(StoreMode.MANAGED, StoreMode.EXTERNAL));
+        Set<StoreMode> modes = new LinkedHashSet<>(Set.of(StoreMode.MANAGED));
         if (stores.memoryAvailable()) {
             modes.add(StoreMode.MEMORY);
         }
@@ -203,74 +192,32 @@ public class OrganizationSettingsService {
             throw CredvaneException.invalid("The in-memory secret store is only available in development.");
         }
 
-        String uri = null;
-        String mount = null;
-        String newToken = blankToNull(in.token());
-        if (target == StoreMode.EXTERNAL) {
-            uri = blankToNull(in.uri());
-            if (uri == null) {
-                throw CredvaneException.invalid("The OpenBao address is required.");
-            }
-            try {
-                guard.check(uri);
-            } catch (IllegalArgumentException e) {
-                throw CredvaneException.invalid("OpenBao address: " + e.getMessage());
-            }
-            uri = uri.endsWith("/") ? uri.substring(0, uri.length() - 1) : uri;
-            mount = blankToNull(in.mount()) == null ? "secret" : in.mount().trim();
-            if (!MOUNT.matcher(mount).matches()) {
-                throw CredvaneException.invalid("The mount may contain letters, digits, dashes, underscores and slashes.");
-            }
-            if (newToken == null && current != StoreMode.EXTERNAL) {
-                throw CredvaneException.invalid("An access token is required.");
-            }
-        }
-
-        boolean changes = target != current || newToken != null
-                || (target == StoreMode.EXTERNAL && (!uri.equals(org.secretStoreUri()) || !mount.equals(org.secretStoreMount())));
-        if (!changes) {
+        if (target == current) {
             return org;
         }
         lockedReason(org).ifPresent(reason -> {
             throw CredvaneException.conflict("The secret store cannot be changed: " + reason);
         });
-
-        String ref = null;
-        try {
-            switch (target) {
-                case MANAGED -> stores.verifyManaged(org.id());
-                case EXTERNAL -> {
-                    SecretValue token = newToken != null ? SecretValue.of(newToken)
-                            : platform.get(org.secretStoreConfigRef()).orElseThrow(() -> CredvaneException.invalid(
-                            "The stored access token is missing. Enter it again."));
-                    stores.verifyExternal(uri, token, mount);
-                    ref = configPath(org, "secret-store-token");
-                    if (newToken != null) {
-                        platform.put(ref, token);
-                    }
-                }
-                case MEMORY -> {
-                }
+        if (target == StoreMode.MANAGED) {
+            try {
+                stores.verifyManaged(org.id());
+            } catch (SecretStoreException e) {
+                throw CredvaneException.invalid("Could not use that secret store: " + e.getMessage() + ".");
             }
-        } catch (SecretStoreException e) {
-            throw CredvaneException.invalid("Could not use that secret store: " + e.getMessage() + ".");
         }
 
-        String type = target == StoreMode.MEMORY ? InMemorySecretStore.TYPE : "openbao";
-        Organization saved = organizations.update(org.withSecretStore(type, ref, uri, mount));
-        if ((current == StoreMode.EXTERNAL || current == StoreMode.BACKEND) && target != current
-                && org.secretStoreConfigRef() != null) {
+        String type = target == StoreMode.MEMORY ? InMemorySecretStore.TYPE : SecretStoreRegistry.PLATFORM_TYPE;
+        Organization saved = organizations.update(org.withSecretStore(type, null));
+        if (current == StoreMode.BACKEND && org.secretStoreConfigRef() != null) {
             try {
                 platform.delete(org.secretStoreConfigRef());
             } catch (SecretStoreException ignored) {
-                // The reference is gone from the organization; a leftover token is harmless and can be cleaned later.
+                // The reference is gone from the organization; a leftover secret is harmless and can be cleaned later.
             }
         }
         audit.record(AuditEvent.of(org.id(), AuditAction.SECRET_STORE_SETTINGS_UPDATED).actor(admin.user().id())
-                .target("organization", org.id()).with("mode", String.valueOf(target)).with("uri", uri)
-                .with("mount", mount).with("secretsChanged", newToken != null)
-                .detail("mode=" + target + (uri == null ? "" : " uri=" + uri + " mount=" + mount)
-                        + " tokenChanged=" + (newToken != null)));
+                .target("organization", org.id()).with("mode", String.valueOf(target)).with("secretsChanged", false)
+                .detail("mode=" + target));
         return saved;
     }
 
@@ -325,7 +272,7 @@ public class OrganizationSettingsService {
         }
         stores.saveSettings(org.id(), settings);
         String previousRef = org.secretStoreConfigRef();
-        Organization saved = organizations.update(org.withSecretStore(backend.type(), ref, null, null));
+        Organization saved = organizations.update(org.withSecretStore(backend.type(), ref));
         if (previousRef != null && !previousRef.equals(ref)) {
             try {
                 platform.delete(previousRef);
@@ -353,11 +300,6 @@ public class OrganizationSettingsService {
         try {
             switch (mode) {
                 case MANAGED -> stores.verifyManaged(org.id());
-                case EXTERNAL -> {
-                    SecretValue token = platform.get(org.secretStoreConfigRef()).orElseThrow(() ->
-                            new SecretStoreException("the stored access token is missing; enter it again"));
-                    stores.verifyExternal(org.secretStoreUri(), token, org.secretStoreMount());
-                }
                 case BACKEND -> {
                     SecretStoreBackend backend = stores.backend(org.secretStoreType()).orElseThrow(() ->
                             new SecretStoreException("the configured secret store is no longer available"));

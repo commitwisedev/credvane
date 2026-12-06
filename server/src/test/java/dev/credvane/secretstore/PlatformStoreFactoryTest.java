@@ -72,6 +72,20 @@ class PlatformStoreFactoryTest {
     }
 
     @Test
+    void putsEverythingUnderCredvaneInsideTheOperatorsPrefix() {
+        Map<String, String> env = new HashMap<>();
+        env.put("CREDVANE_SECRET_STORE_REGION", "eu-west-1");
+        env.put("CREDVANE_SECRET_STORE_PREFIX", "example-org/");
+
+        assertEquals("example-org/credvane/", factory("aws", false, env).configFor(aws).settings().get("prefix"));
+        assertEquals("credvane/", PlatformStoreFactory.namespaced(null));
+        assertEquals("credvane/", PlatformStoreFactory.namespaced("  "));
+        assertEquals("example-org/credvane/", PlatformStoreFactory.namespaced("example-org"));
+        assertEquals("example-org/credvane/", PlatformStoreFactory.namespaced("example-org-")); // an Azure-style prefix
+        assertEquals("teams/example/credvane/", PlatformStoreFactory.namespaced("/teams/example/"));
+    }
+
+    @Test
     void mapsEnvToConfigSplittingSecretsAndApplyingDefaults() {
         Map<String, String> env = new HashMap<>();
         env.put("CREDVANE_SECRET_STORE_REGION", "eu-west-1");
@@ -82,7 +96,7 @@ class PlatformStoreFactoryTest {
         SecretStoreBackend.Config config = factory("aws", false, env).configFor(aws);
 
         assertEquals("eu-west-1", config.settings().get("region"));
-        assertEquals("credvane/", config.settings().get("prefix")); // default applied
+        assertEquals("credvane/", config.settings().get("prefix")); // no operator prefix: the namespace alone
         assertEquals("AKIATEST", config.settings().get("accessKeyId"));
         assertEquals("shh", config.secrets().get("secretAccessKey")); // secret, kept out of settings
         assertFalse(config.settings().containsKey("secretAccessKey"));

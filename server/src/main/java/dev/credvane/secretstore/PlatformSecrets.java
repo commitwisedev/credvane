@@ -7,11 +7,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Credvane's own secret store: where it keeps secrets that belong to the platform side of an organization's
- * configuration (the value-fingerprint key, an external secret store's connection token). The
- * database holds only the path to each secret. The backend is chosen once from configuration by
- * {@link PlatformStoreFactory}; it is OpenBao by default and can be any supported backend (see
- * {@code credvane.secret-store.platform.type}).
+ * Credvane's own secret store: where it keeps its own secrets (the value-fingerprint key, the secrets in each
+ * organization's settings) and the values of organizations that use it. The database holds only the path to each
+ * secret. The backend is chosen once from {@code CREDVANE_SECRET_STORE_PLATFORM_TYPE} by {@link PlatformStoreFactory},
+ * which puts every path under {@code <prefix>/credvane/}.
  */
 @Singleton
 public class PlatformSecrets {
@@ -53,7 +52,7 @@ public class PlatformSecrets {
      * when it cannot be used.
      */
     public void probe() {
-        String path = "credvane-probe/" + UUID.randomUUID();
+        String path = "probe/" + UUID.randomUUID();
         store.put(path, SecretValue.of("probe"));
         try {
             Optional<SecretValue> read = store.get(path);

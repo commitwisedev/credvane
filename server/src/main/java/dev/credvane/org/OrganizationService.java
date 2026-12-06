@@ -4,6 +4,7 @@ import dev.credvane.audit.AuditAction;
 import dev.credvane.audit.AuditEvent;
 import dev.credvane.audit.AuditService;
 import dev.credvane.common.CredvaneException;
+import dev.credvane.secretstore.SecretStoreRegistry;
 import dev.credvane.session.JdbcSessionStore;
 import io.micronaut.core.annotation.Nullable;
 import io.micronaut.transaction.annotation.Transactional;
@@ -19,7 +20,7 @@ import java.util.regex.Pattern;
 public class OrganizationService {
 
     private static final Pattern CODE = Pattern.compile("[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?");
-    public static final String DEFAULT_SECRET_STORE = "openbao";
+    public static final String DEFAULT_SECRET_STORE = SecretStoreRegistry.PLATFORM_TYPE;
 
     private final OrganizationRepository organizations;
     private final OrganizationUserRepository users;

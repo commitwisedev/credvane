@@ -110,8 +110,7 @@ class NotificationTest {
         org = orgs.create("Notify org", code, null, "credvane-admin");
         OrganizationUser adminUser = orgs.findOrProvisionPerson(org, "admin-" + code + "@example.com", "Admin");
         admin = new Principal(org, adminUser, true);
-        orgSettings.saveSecretStore(admin, new OrganizationSettingsService.SecretStoreInput(
-                OrganizationSettingsService.StoreMode.MEMORY, null, null, null));
+        orgSettings.saveSecretStore(admin, new OrganizationSettingsService.SecretStoreInput(OrganizationSettingsService.StoreMode.MEMORY));
         org = orgSettings.saveTokens(admin, Duration.ofDays(30).toHours(), 24);
         admin = new Principal(org, adminUser, true);
         sourceConfig.save(admin, "apikey", null, Map.of("probeUrl", source.probeUrl()));

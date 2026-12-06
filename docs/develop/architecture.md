@@ -7,9 +7,9 @@ to run it locally is in [development](development.md).
 
 Credvane is a single Micronaut service (a modular monolith) that also serves its web app: a React single-page app
 (TypeScript, Mantine, built with Vite) talking to a JSON API in the same service. Postgres holds Credvane's own state
-in the `credvane` schema. Credential values never go to Postgres: they are written to a secret store (OpenBao), and
-Postgres keeps only a reference to them. Credvane's own secrets (such as an external secret store's access token) are
-kept in a statically configured OpenBao, Credvane's "platform" store.
+in the `credvane` schema. Credential values never go to Postgres: they are written to a secret store (OpenBao, Vault,
+AWS, Azure or Google), and Postgres keeps only a reference to them. Credvane's own secrets (such as an organization's
+secret store credentials) are kept in Credvane's "platform" store, configured from the environment.
 
 The app is not a separate deployment. Gradle builds it and packs it into the jar, so it shares the service's origin: no
 CORS, and the server-side session (the `SESSION` cookie) is the only browser session. Secret values are fetched on
@@ -149,7 +149,7 @@ Settings are sections, each with its own endpoint under `/api/admin/settings/...
 | Exchange tokens | `PUT tokens` | `OrganizationSettingsService.saveTokens` |
 
 - Ordinary values are columns on `organization`. `admin_role_name` holds the stored admin groups, comma separated.
-- Secrets (such as an external OpenBao's access token) are written to the platform store through
+- Secrets (such as a secret store backend's token or key) are written to the platform store through
   `PlatformSecrets` at `orgs/<id>/config/...`, and the organization stores only that path. The API returns a "set" flag,
   never the secret; a blank field on save keeps the stored one. Audit entries record that a secret changed, not its
   value.

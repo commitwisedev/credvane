@@ -135,8 +135,7 @@ class ShowcaseServer {
             Organization org = defaultOrganization.get();
             var adminUser = orgs.findOrProvisionPerson(org, "root@example.com", "Rhea Root");
             Principal admin = new Principal(org, adminUser, true);
-            settings.saveSecretStore(admin, new OrganizationSettingsService.SecretStoreInput(
-                    OrganizationSettingsService.StoreMode.MEMORY, null, null, null));
+            settings.saveSecretStore(admin, new OrganizationSettingsService.SecretStoreInput(OrganizationSettingsService.StoreMode.MEMORY));
             org = settings.saveTokens(admin, Duration.ofDays(30).toHours(), 24);
             admin = new Principal(org, adminUser, true);
 

@@ -176,7 +176,7 @@ export interface User {
   admin: boolean;
 }
 
-/** MANAGED, EXTERNAL (own OpenBao), MEMORY, or a backend's type such as 'aws'. */
+/** MANAGED (Credvane's platform store), MEMORY, or a backend's type such as 'aws' or 'bao'. */
 export type StoreMode = string;
 
 /** A setting a secret store backend asks for. */
@@ -203,9 +203,6 @@ export interface StoreBackend {
 
 export interface SecretStoreSettings {
   mode: StoreMode;
-  uri: string | null;
-  mount: string | null;
-  tokenSet: boolean;
   availableModes: StoreMode[];
   locked: boolean;
   lockedReason: string | null;

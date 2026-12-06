@@ -240,12 +240,11 @@ public final class ApiDtos {
     /** Secrets are never returned: a "set" flag says whether one is stored. */
 
     /**
-     * {@code mode}: MANAGED, EXTERNAL (own OpenBao), MEMORY, or a backend's type (e.g. {@code aws}). For a backend,
+     * {@code mode}: MANAGED (the platform store), MEMORY, or a backend's type (e.g. {@code aws}). For a backend,
      * {@code settings} are its saved settings and {@code secretsSet} names the secrets stored (never their values).
      */
     @Serdeable
-    public record SecretStoreDto(String mode, @Nullable String uri, @Nullable String mount, boolean tokenSet,
-                                 List<String> availableModes, boolean locked, @Nullable String lockedReason,
+    public record SecretStoreDto(String mode, List<String> availableModes, boolean locked, @Nullable String lockedReason,
                                  List<StoreBackendDto> backends, Map<String, String> settings,
                                  List<String> secretsSet) {
     }
@@ -310,8 +309,7 @@ public final class ApiDtos {
 
 
     @Serdeable
-    public record SaveSecretStoreRequest(String mode, @Nullable String uri, @Nullable String mount,
-                                         @Nullable String token, @Nullable Map<String, String> settings,
+    public record SaveSecretStoreRequest(String mode, @Nullable Map<String, String> settings,
                                          @Nullable Map<String, String> secrets) {
     }
 

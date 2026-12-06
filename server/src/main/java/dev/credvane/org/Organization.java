@@ -13,8 +13,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * An organization and its settings. Secrets are never held here: an external secret store's token lives in
- * Credvane's own OpenBao, and the {@code ...Ref} fields are the paths to them.
+ * An organization and its settings. Secrets are never held here: they live in Credvane's own (platform) secret store,
+ * and the {@code ...Ref} fields are the paths to them.
  */
 @MappedEntity("organization")
 public record Organization(
@@ -36,8 +36,6 @@ public record Organization(
         String ssoNameClaim,
         String ssoRolesClaim,
         long exchangeTokenDefaultExpirySeconds,
-        @Nullable String secretStoreUri,
-        @Nullable String secretStoreMount,
         @Nullable String contactName,
         @Nullable String contactEmail) {
 
@@ -52,7 +50,7 @@ public record Organization(
                                       @Nullable String adminRoleName, String secretStoreType, Instant now) {
         return new Organization(id, name, code, domain, adminRoleName, secretStoreType, null,
                 DEFAULT_TOKEN_MAX.toSeconds(), now, false, null, null, null, DEFAULT_SCOPES, DEFAULT_EMAIL_CLAIM,
-                DEFAULT_NAME_CLAIM, DEFAULT_ROLES_CLAIM, DEFAULT_TOKEN_DEFAULT.toSeconds(), null, null, null, null);
+                DEFAULT_NAME_CLAIM, DEFAULT_ROLES_CLAIM, DEFAULT_TOKEN_DEFAULT.toSeconds(), null, null);
     }
 
     public Duration exchangeTokenMaxExpiry() {
@@ -61,11 +59,6 @@ public record Organization(
 
     public Duration exchangeTokenDefaultExpiry() {
         return Duration.ofSeconds(exchangeTokenDefaultExpirySeconds);
-    }
-
-    /** True when the organization uses an OpenBao of its own instead of Credvane's. */
-    public boolean externalSecretStore() {
-        return secretStoreConfigRef != null && !secretStoreConfigRef.isBlank();
     }
 
     /** The admin groups: identity provider groups or roles, any of which makes someone an admin. */
@@ -87,28 +80,26 @@ public record Organization(
         return new Organization(id, newName, code, newDomain, adminRoleName, secretStoreType, secretStoreConfigRef,
                 exchangeTokenMaxExpirySeconds, createdAt, ssoEnabled, ssoIssuer, ssoClientId, ssoClientSecretRef,
                 ssoScopes, ssoEmailClaim, ssoNameClaim, ssoRolesClaim, exchangeTokenDefaultExpirySeconds,
-                secretStoreUri, secretStoreMount, newContactName, newContactEmail);
+                newContactName, newContactEmail);
     }
 
     public Organization withAdminGroups(Set<String> groups) {
         return new Organization(id, name, code, domain, groups.isEmpty() ? null : String.join(",", groups),
                 secretStoreType, secretStoreConfigRef, exchangeTokenMaxExpirySeconds, createdAt, ssoEnabled, ssoIssuer,
                 ssoClientId, ssoClientSecretRef, ssoScopes, ssoEmailClaim, ssoNameClaim, ssoRolesClaim,
-                exchangeTokenDefaultExpirySeconds, secretStoreUri, secretStoreMount, contactName, contactEmail);
+                exchangeTokenDefaultExpirySeconds, contactName, contactEmail);
     }
 
-    public Organization withSecretStore(String type, @Nullable String configRef, @Nullable String uri,
-                                        @Nullable String mount) {
+    public Organization withSecretStore(String type, @Nullable String configRef) {
         return new Organization(id, name, code, domain, adminRoleName, type, configRef,
                 exchangeTokenMaxExpirySeconds, createdAt, ssoEnabled, ssoIssuer, ssoClientId, ssoClientSecretRef,
-                ssoScopes, ssoEmailClaim, ssoNameClaim, ssoRolesClaim, exchangeTokenDefaultExpirySeconds, uri, mount,
-                contactName, contactEmail);
+                ssoScopes, ssoEmailClaim, ssoNameClaim, ssoRolesClaim, exchangeTokenDefaultExpirySeconds, contactName,
+                contactEmail);
     }
 
     public Organization withTokenSettings(Duration max, Duration defaultExpiry) {
         return new Organization(id, name, code, domain, adminRoleName, secretStoreType, secretStoreConfigRef,
                 max.toSeconds(), createdAt, ssoEnabled, ssoIssuer, ssoClientId, ssoClientSecretRef, ssoScopes,
-                ssoEmailClaim, ssoNameClaim, ssoRolesClaim, defaultExpiry.toSeconds(), secretStoreUri,
-                secretStoreMount, contactName, contactEmail);
+                ssoEmailClaim, ssoNameClaim, ssoRolesClaim, defaultExpiry.toSeconds(), contactName, contactEmail);
     }
 }

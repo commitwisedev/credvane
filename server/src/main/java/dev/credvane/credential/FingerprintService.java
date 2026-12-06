@@ -34,7 +34,7 @@ import java.util.Optional;
 public class FingerprintService {
 
     private static final Logger LOG = LoggerFactory.getLogger(FingerprintService.class);
-    static final String KEY_PATH = "credvane/value-fingerprint-key";
+    static final String KEY_PATH = "value-fingerprint-key";
     private static final String LOCK = "value-fingerprint-key";
 
     private final PlatformSecrets platform;

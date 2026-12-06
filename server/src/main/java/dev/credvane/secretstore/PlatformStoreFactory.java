@@ -1,6 +1,7 @@
 package dev.credvane.secretstore;
 
 import io.micronaut.context.annotation.Value;
+import io.micronaut.core.annotation.Nullable;
 import jakarta.inject.Singleton;
 
 import java.util.LinkedHashMap;
@@ -29,11 +30,18 @@ public class PlatformStoreFactory {
     /** Environment variable prefix for the chosen backend's fields, e.g. {@code CREDVANE_SECRET_STORE_ADDRESS}. */
     static final String ENV_PREFIX = "CREDVANE_SECRET_STORE_";
 
-    /** Selects the platform backend (empty/openbao, memory, bao, vault, aws, azure, gcp). */
+    /** Selects the platform backend (memory, bao, vault, aws, azure, gcp). */
     static final String ENV_TYPE = ENV_PREFIX + "PLATFORM_TYPE";
 
     /** Set to {@code false} to skip the startup probe. */
     public static final String ENV_VERIFY_ON_START = ENV_PREFIX + "PLATFORM_VERIFY_ON_START";
+
+    /**
+     * Everything Credvane writes to its platform store is under this name, inside the operator's own prefix
+     * ({@code CREDVANE_SECRET_STORE_PREFIX}, empty by default, normally the company's name), so it cannot clash with
+     * other secrets kept next to it.
+     */
+    static final String NAMESPACE = "credvane";
 
     /** The platform store has no organization; backends must not read {@code Config.organizationId()}. */
     static final UUID NO_ORG = new UUID(0L, 0L);
@@ -94,6 +102,10 @@ public class PlatformStoreFactory {
         Map<String, String> secrets = new LinkedHashMap<>();
         for (SecretStoreBackend.Field field : backend.fields()) {
             String raw = env.get(envName(field.name()));
+            if (field.name().equals("prefix")) {
+                settings.put("prefix", namespaced(raw));
+                continue;
+            }
             String value = raw == null || raw.isBlank() ? field.defaultValue() : raw.trim();
             if (value == null) {
                 continue;
@@ -118,6 +130,16 @@ public class PlatformStoreFactory {
             }
         }
         return new SecretStoreBackend.Config(NO_ORG, settings, secrets);
+    }
+
+    /**
+     * The backend's prefix for the platform store: the operator's prefix, if any, then {@link #NAMESPACE}, ending in a
+     * slash ({@code example-org} → {@code example-org/credvane/}). Key-value stores turn the slashes into path
+     * segments; stores whose names cannot hold a slash turn them into dashes ({@code example-org-credvane-}).
+     */
+    static String namespaced(@Nullable String operatorPrefix) {
+        String prefix = operatorPrefix == null ? "" : operatorPrefix.trim().replaceAll("^/+|[/-]+$", "");
+        return (prefix.isEmpty() ? "" : prefix + "/") + NAMESPACE + "/";
     }
 
     /**

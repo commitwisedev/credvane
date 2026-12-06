@@ -533,9 +533,6 @@ export const useRemoveAdmin = () =>
 export const useSaveSecretStore = () =>
   useSaveSettingsSection<{
     mode: StoreMode;
-    uri: string;
-    mount: string;
-    token: string;
     settings?: Record<string, string>;
     secrets?: Record<string, string>;
   }>('secret-store');

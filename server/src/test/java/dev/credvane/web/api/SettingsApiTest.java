@@ -68,7 +68,7 @@ class SettingsApiTest extends ApiTestSupport {
 
         Map<String, Object> store = section(settings, "secretStore");
         assertEquals("MANAGED", store.get("mode"));
-        assertEquals(false, store.get("tokenSet"));
+        assertTrue(((List<?>) store.get("availableModes")).stream().noneMatch("EXTERNAL"::equals));
         assertEquals(false, store.get("locked"));
         assertTrue(((List<?>) store.get("availableModes")).containsAll(List.of("MANAGED", "bao", "vault")));
 
@@ -94,44 +94,54 @@ class SettingsApiTest extends ApiTestSupport {
 
     // ---- secret store ----
 
-    Map<String, Object> external(Fixture f, FakeOpenBao bao, String token, String mount) {
-        Map<String, Object> body = new HashMap<>();
-        body.put("mode", "EXTERNAL");
-        body.put("uri", bao.uri());
-        body.put("mount", mount);
-        body.put("token", token);
-        return json(put("/api/admin/settings/secret-store", body, f.admin(), f.org().code()));
+    /** The organization's own OpenBao, as the {@code bao} backend: address, mount and a token. */
+    Map<String, Object> ownOpenBao(Fixture f, FakeOpenBao bao, String token, String mount) {
+        return json(put("/api/admin/settings/secret-store", openBaoBody(bao.uri(), token, mount), f.admin(),
+                f.org().code()));
+    }
+
+    static Map<String, Object> openBaoBody(String address, String token, String mount) {
+        Map<String, String> settings = new HashMap<>();
+        settings.put("address", address);
+        if (mount != null) {
+            settings.put("mount", mount);
+        }
+        settings.put("auth", "token");
+        Map<String, String> secrets = new HashMap<>();
+        if (token != null) {
+            secrets.put("token", token);
+        }
+        return Map.of("mode", "bao", "settings", settings, "secrets", secrets);
     }
 
     @Test
-    void anExternalOpenBaoIsCheckedThenSavedWithItsTokenInCredvanesOpenBao() throws Exception {
+    void anOwnOpenBaoIsCheckedThenSavedWithItsTokenInThePlatformStore() throws Exception {
         try (FakeOpenBao bao = new FakeOpenBao("bao-token")) {
             Fixture f = fixture();
-            Map<String, Object> saved = external(f, bao, "bao-token", "kv");
+            Map<String, Object> saved = ownOpenBao(f, bao, "bao-token", "kv");
 
             Map<String, Object> store = section(saved, "secretStore");
-            assertEquals("EXTERNAL", store.get("mode"));
-            assertEquals(bao.uri(), store.get("uri"));
-            assertEquals("kv", store.get("mount"));
-            assertEquals(true, store.get("tokenSet"));
+            assertEquals("bao", store.get("mode"));
+            assertEquals(bao.uri(), section(store, "settings").get("address"));
+            assertEquals("kv", section(store, "settings").get("mount"));
+            assertEquals(List.of("token"), store.get("secretsSet"));
             assertFalse(saved.toString().contains("bao-token"), "the token is never returned");
             assertEquals(0, bao.count(), "the connection check cleans up after itself");
 
             Organization row = organizationRows.findById(f.org().id()).orElseThrow();
-            String ref = "orgs/" + f.org().id() + "/config/secret-store-token";
+            String ref = "orgs/" + f.org().id() + "/config/secret-store-secrets";
             assertEquals(ref, row.secretStoreConfigRef());
-            assertEquals("bao-token", platform.get(ref).orElseThrow().reveal());
-            assertEquals(bao.uri(), row.secretStoreUri());
+            assertTrue(platform.get(ref).orElseThrow().reveal().contains("bao-token"));
             assertFalse(row.toString().contains("bao-token"));
         }
     }
 
     @Test
-    void credentialValuesGoToTheExternalOpenBaoAndComeBack() throws Exception {
+    void credentialValuesGoToTheOrganizationsOpenBaoAndComeBack() throws Exception {
         try (FakeOpenBao bao = new FakeOpenBao("bao-token")) {
             Fixture f = fixture();
             String code = f.org().code();
-            external(f, bao, "bao-token", "kv");
+            ownOpenBao(f, bao, "bao-token", "kv");
             json(put("/api/admin/sources/apikey", Map.of("settings", Map.of("probeUrl", source.probeUrl())),
                     f.admin(), code));
             Map<String, Object> spec = json(post("/api/specs", Map.of("name", "deploy-key", "source", "apikey",
@@ -140,7 +150,8 @@ class SettingsApiTest extends ApiTestSupport {
             Map<String, Object> credential = json(post("/api/credentials", Map.of("specId", spec.get("id"),
                     "value", "api-key-1"), f.admin(), code));
             String id = (String) credential.get("id");
-            assertEquals("api-key-1", bao.value("kv/credentials/" + id), "the value is in the organization's OpenBao");
+            assertEquals("api-key-1", bao.value("kv/credvane/credentials/" + id),
+                    "the value is in the organization's OpenBao, under the credvane prefix");
 
             jobs.runDue();
             assertEquals("ACTIVE", json(get("/api/credentials/" + id, f.admin(), code)).get("state"));
@@ -155,26 +166,26 @@ class SettingsApiTest extends ApiTestSupport {
             Fixture f = fixture();
             String code = f.org().code();
 
-            HttpResponse<String> wrong = raw(put("/api/admin/settings/secret-store", Map.of("mode", "EXTERNAL",
-                    "uri", bao.uri(), "token", "wrong-token"), f.admin(), code));
+            HttpResponse<String> wrong = raw(put("/api/admin/settings/secret-store",
+                    openBaoBody(bao.uri(), "wrong-token", null), f.admin(), code));
             assertEquals(HttpStatus.BAD_REQUEST, wrong.getStatus());
             assertTrue(message(wrong).contains("403"));
 
-            HttpResponse<String> down = raw(put("/api/admin/settings/secret-store", Map.of("mode", "EXTERNAL",
-                    "uri", "http://127.0.0.1:1", "token", "x"), f.admin(), code));
+            HttpResponse<String> down = raw(put("/api/admin/settings/secret-store",
+                    openBaoBody("http://127.0.0.1:1", "x", null), f.admin(), code));
             assertEquals(HttpStatus.BAD_REQUEST, down.getStatus());
             assertTrue(message(down).contains("could not be reached"));
 
-            HttpResponse<String> noToken = raw(put("/api/admin/settings/secret-store", Map.of("mode", "EXTERNAL",
-                    "uri", bao.uri()), f.admin(), code));
-            assertTrue(message(noToken).contains("access token is required"));
+            HttpResponse<String> noToken = raw(put("/api/admin/settings/secret-store",
+                    openBaoBody(bao.uri(), null, null), f.admin(), code));
+            assertTrue(message(noToken).contains("Token is required"));
 
-            HttpResponse<String> noUri = raw(put("/api/admin/settings/secret-store", Map.of("mode", "EXTERNAL",
-                    "token", "x"), f.admin(), code));
-            assertTrue(message(noUri).contains("address is required"));
+            HttpResponse<String> noAddress = raw(put("/api/admin/settings/secret-store",
+                    openBaoBody("", "x", null), f.admin(), code));
+            assertTrue(message(noAddress).contains("Address is required"));
 
-            HttpResponse<String> badMount = raw(put("/api/admin/settings/secret-store", Map.of("mode", "EXTERNAL",
-                    "uri", bao.uri(), "token", "right-token", "mount", "../etc"), f.admin(), code));
+            HttpResponse<String> badMount = raw(put("/api/admin/settings/secret-store",
+                    openBaoBody(bao.uri(), "right-token", "../etc"), f.admin(), code));
             assertEquals(HttpStatus.BAD_REQUEST, badMount.getStatus());
 
             Map<String, Object> store = section(json(get("/api/admin/settings", f.admin(), code)), "secretStore");
@@ -187,16 +198,11 @@ class SettingsApiTest extends ApiTestSupport {
     void theStoredTokenIsKeptWhenOtherFieldsChange() throws Exception {
         try (FakeOpenBao bao = new FakeOpenBao("bao-token")) {
             Fixture f = fixture();
-            external(f, bao, "bao-token", "kv");
+            ownOpenBao(f, bao, "bao-token", "kv");
 
-            Map<String, Object> body = new HashMap<>();
-            body.put("mode", "EXTERNAL");
-            body.put("uri", bao.uri());
-            body.put("mount", "other-mount");
-            body.put("token", "");
-            Map<String, Object> saved = json(put("/api/admin/settings/secret-store", body, f.admin(), f.org().code()));
-            assertEquals("other-mount", section(saved, "secretStore").get("mount"));
-            assertEquals(true, section(saved, "secretStore").get("tokenSet"));
+            Map<String, Object> saved = ownOpenBao(f, bao, "", "other-mount");
+            assertEquals("other-mount", section(section(saved, "secretStore"), "settings").get("mount"));
+            assertEquals(List.of("token"), section(saved, "secretStore").get("secretsSet"));
         }
     }
 
@@ -230,8 +236,8 @@ class SettingsApiTest extends ApiTestSupport {
             assertEquals(true, store.get("locked"));
             assertTrue(store.get("lockedReason").toString().contains("1 credential holds its value"));
 
-            HttpResponse<String> move = raw(put("/api/admin/settings/secret-store", Map.of("mode", "EXTERNAL",
-                    "uri", bao.uri(), "token", "bao-token"), f.admin(), code));
+            HttpResponse<String> move = raw(put("/api/admin/settings/secret-store",
+                    openBaoBody(bao.uri(), "bao-token", null), f.admin(), code));
             assertEquals(HttpStatus.CONFLICT, move.getStatus());
             assertTrue(message(move).contains("revoke them first"));
 
@@ -241,22 +247,21 @@ class SettingsApiTest extends ApiTestSupport {
             json(post("/api/credentials/" + credential.get("id") + "/revoke", Map.of(), f.admin(), code));
             assertEquals(false, section(json(get("/api/admin/settings", f.admin(), code)), "secretStore")
                     .get("locked"));
-            external(f, bao, "bao-token", "kv");
+            ownOpenBao(f, bao, "bao-token", "kv");
         }
     }
 
     @Test
-    void leavingAnExternalStoreRemovesItsTokenFromCredvanesOpenBao() throws Exception {
+    void leavingAnOwnStoreRemovesItsTokenFromThePlatformStore() throws Exception {
         try (FakeOpenBao bao = new FakeOpenBao("bao-token")) {
             Fixture f = fixture();
-            external(f, bao, "bao-token", "kv");
-            String ref = "orgs/" + f.org().id() + "/config/secret-store-token";
+            ownOpenBao(f, bao, "bao-token", "kv");
+            String ref = "orgs/" + f.org().id() + "/config/secret-store-secrets";
             assertTrue(platform.get(ref).isPresent());
 
             Map<String, Object> saved = json(put("/api/admin/settings/secret-store", Map.of("mode", "MEMORY"),
                     f.admin(), f.org().code()));
             assertEquals("MEMORY", section(saved, "secretStore").get("mode"));
-            assertEquals(false, section(saved, "secretStore").get("tokenSet"));
             assertTrue(platform.get(ref).isEmpty());
             assertNull(organizationRows.findById(f.org().id()).orElseThrow().secretStoreConfigRef());
         }
