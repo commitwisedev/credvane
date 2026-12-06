@@ -20,6 +20,11 @@ Say what is affected (version or commit), how to reproduce it, and what it allow
 
 We credit reporters in the advisory unless you ask us not to.
 
+## Threat model
+
+[docs/guide/threat-model.md](docs/guide/threat-model.md) says what Credvane holds, who can read what, what an attacker
+gets from each part of a deployment, and the gaps that are known and not fixed yet.
+
 ## Supported versions
 
 Credvane is early: fixes go into the latest release and `main` only.

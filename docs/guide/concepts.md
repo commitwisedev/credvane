@@ -45,6 +45,7 @@ roles allow.
 | Whoever runs Credvane (the deployment, its configuration, its store credentials and cloud identity) | Yes: they can use Credvane's own access. | Your platform's access control. |
 
 So keep the people who run the store and the server few, separate from Credvane's admins where you can, and audited.
+The [threat model](threat-model.md) goes through each part of a deployment and what it would give an attacker.
 
 ## Sources
 

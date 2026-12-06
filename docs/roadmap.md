@@ -16,6 +16,7 @@ What is built and what is next. Credvane is an early, working product for one or
 | Governance | Notifications, access reviews, the audit log with export, SIEM streaming and retention. |
 | Automation | The versioned admin API and the [Terraform provider](https://registry.terraform.io/providers/commitwisedev/credvane/latest), on the Terraform Registry with signed releases. |
 | Deployment | The container image (signed, with build provenance and an SBOM), health checks, backup and restore guidance. One instance. |
+| Security | A published [threat model](guide/threat-model.md); security response headers; tokens, keys and sessions stored only as hashes; value fingerprints keyed outside the database; outbound calls limited to allowed addresses. |
 
 ## Next
 
@@ -23,8 +24,9 @@ What is built and what is next. Credvane is an early, working product for one or
   stored.
 - **Shared secrets:** credentials owned by a team rather than a person, for accounts several people use. Until then a
   source account held by two owners is accepted and flagged to admins.
-- **Hardening:** a threat model, specs that are never shown to people (applications only), approval before a token for
-  a sensitive spec, rate limits on the machine API and sign-in.
+- **Hardening:** specs that are never shown to people (applications only), approval before a token for a sensitive
+  spec, rate limits on the machine API and sign-in, a tamper-evident audit log, and an independent security review.
+  The [threat model](guide/threat-model.md) lists these gaps and what to do meanwhile.
 - **Deployment:** a Helm chart, running several instances, and caching on the machine API so a short outage does not
   fail deploys.
 - **CI:** trying the integrations on real runners, and checking the CLI's signature in the Buildkite plugin and GitLab
