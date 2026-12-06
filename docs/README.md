@@ -10,7 +10,8 @@ compose file, OpenBao and Keycloak setup) and the docs link checker are in [`dev
 ## Guide
 
 Start with [concepts](guide/concepts.md): organizations, specs, credentials and their states, identities, and how
-applications read credentials.
+applications read credentials. The [threat model](guide/threat-model.md) says what Credvane holds, who can read what,
+and what an attacker gets from each part of a deployment.
 
 ### Set up
 
@@ -53,6 +54,7 @@ applications read credentials.
 ### Reference
 
 - [APIs](guide/api.md): reading credentials, the admin API for automation, SCIM.
+- [Threat model](guide/threat-model.md): assets, callers, what each part gives an attacker, and the known gaps.
 - [Configuration reference](guide/configuration.md).
 
 ## Develop
