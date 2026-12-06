@@ -1,8 +1,8 @@
 # Threat model
 
 What Credvane holds, who can reach it, and what an attacker gets from each part of a deployment. It is for the
-security team deciding whether to run Credvane, and for the operators who run it. It describes one Credvane instance as
-[deployment](setup/deployment.md) documents it, as of December 2026. The gaps that are known and not fixed are listed
+security team deciding whether to run Credvane, and for the operators who run it. It describes a deployment set up as
+the [deployment guide](setup/deployment.md) says, as of December 2026. The gaps that are known and not fixed are listed
 [at the end](#known-gaps), with what to do meanwhile.
 
 The short version: Credvane's own roles keep values from admins, applications and other people, and every read is
@@ -89,7 +89,6 @@ What is not done yet. The [roadmap](../roadmap.md) tracks them.
 |---|---|---|
 | No rate limits on sign-in or the machine API (the admin API has one per key) | Tokens are long and random, so guessing is not practical, but a flood of requests can slow the server. | Rate-limit at the proxy in front of Credvane. |
 | The audit log in Postgres is not tamper-evident | Someone with write access to the database can delete or change entries unseen. | Turn on an audit stream to a SIEM or syslog host that Credvane's operators cannot change. |
-| One instance, no high availability | If the server is down, applications cannot read values. Values in the store are not affected. | Applications that start often should cache what they read, or tolerate a short outage. |
 | Admin rights from groups are read at sign-in | Removing someone from an admin group takes effect when their session ends (up to 8 hours). | Deactivate the person, or remove them from **Admins**, to end it at once. |
 | The server can read every value it governs | No design inside Credvane can prevent that. | Keep the server and its store credentials with few operators, separate from Credvane's admins and audited. |
 | No independent security assessment yet | The code has had an internal review, not an outside one. | Report what you find: [SECURITY.md](../../SECURITY.md). |
