@@ -119,7 +119,8 @@ micronaut {
         optimizeClassLoading = true
         deduceEnvironment = false
         optimizeNetty = true
-        replaceLogbackXml = true
+        // false: logback.xml picks its format from CREDVANE_LOG_FORMAT when the app starts.
+        replaceLogbackXml = false
         configurationProperties.put("micronaut.security.jwks.enabled", "false")
         configurationProperties.put("micronaut.security.openid-configuration.enabled", "false")
     }
@@ -139,6 +140,24 @@ tasks.named("run", JavaExec) {
     if (environments.isBlank()) {
         environment("MICRONAUT_ENVIRONMENTS", "dev")
     }
+    // Colored logs in a terminal, unless CREDVANE_LOG_FORMAT asks for another format (logback.xml).
+    if (providers.environmentVariable("CREDVANE_LOG_FORMAT").getOrElse("").isBlank()) {
+        environment("CREDVANE_LOG_FORMAT", "color")
+    }
+}
+
+// Netty loads its native transport through System.loadLibrary, which Java 24 and later warn about unless native access
+// is enabled. The manifest entry covers `java -jar` (the image); run and the tests pass the flag.
+tasks.named("shadowJar") {
+    manifest {
+        attributes("Enable-Native-Access": "ALL-UNNAMED")
+    }
+}
+tasks.withType(JavaExec).configureEach {
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+tasks.withType(Test).configureEach {
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 
 

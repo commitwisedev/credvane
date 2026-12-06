@@ -1,13 +1,8 @@
 <configuration>
-
-    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
-        <!-- encoders are assigned the type
-             ch.qos.logback.classic.encoder.PatternLayoutEncoder by default -->
-        <encoder>
-            <pattern>%cyan(%d{HH:mm:ss.SSS}) %gray([%thread]) %highlight(%-5level) %magenta(%logger{36}) - %msg%n
-            </pattern>
-        </encoder>
-    </appender>
+    <!-- The log format, from CREDVANE_LOG_FORMAT: text (the default), json (one JSON object a line, for a log
+         collector), or color (text with ANSI colors, which ./gradlew run uses). Each is a file next to this one that
+         defines the STDOUT appender. -->
+    <include resource="logback-${CREDVANE_LOG_FORMAT:-text}.xml"/>
 
     <!-- Set to debug to log the incoming OIDC audiences and claims and why each trust policy did or did not match:
          <logger name="dev.credvane.workload" level="debug"/> -->

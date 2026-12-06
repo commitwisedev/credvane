@@ -30,4 +30,8 @@ RUN useradd --system --uid 10001 credvane
 COPY --from=server /credvane.jar /app/credvane.jar
 USER credvane
 EXPOSE 9091
+# Healthy once /health says UP, so `docker compose up --wait` and depends_on wait for a working server. The image has no
+# curl or wget, so bash's /dev/tcp makes the request. Kubernetes ignores this and uses its own probes.
+HEALTHCHECK --interval=15s --timeout=3s --start-period=90s --start-interval=2s --retries=3 \
+  CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/${MICRONAUT_SERVER_PORT:-9091} && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"status\":\"UP\"' <&3"]
 ENTRYPOINT ["java", "-jar", "/app/credvane.jar"]
