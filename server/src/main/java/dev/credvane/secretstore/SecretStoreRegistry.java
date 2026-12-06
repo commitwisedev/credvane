@@ -7,10 +7,7 @@ import java.util.Comparator;
 import java.io.IOException;
 import io.micronaut.serde.ObjectMapper;
 import dev.credvane.org.Organization;
-import dev.credvane.source.OutboundUrlGuard;
 import io.micronaut.context.annotation.Value;
-import io.micronaut.http.client.HttpClient;
-import io.micronaut.http.client.annotation.Client;
 import jakarta.inject.Singleton;
 
 import java.util.Optional;
@@ -20,27 +17,25 @@ import java.util.UUID;
  * Resolves the secret store for an organization. Value references have the form {@code <type>:<path>} so a value can
  * always be read back from the store that wrote it.
  *
- * <p>An organization uses one of: Credvane's own OpenBao (values under {@code orgs/<id>/}), an OpenBao of its own
- * (URL and mount on the organization, the access token in Credvane's own OpenBao at {@code secretStoreConfigRef}), or
- * the in-memory store when that is switched on for development.
+ * <p>An organization uses one of: Credvane's own (platform) store, type {@code platform}, with its values under
+ * {@code orgs/<id>/}; a {@link SecretStoreBackend} of its own (OpenBao, Vault, AWS, Azure, Google), its settings in
+ * {@code secret_store_settings} and its secrets in the platform store at {@code secretStoreConfigRef}; or the in-memory
+ * store when that is switched on for development.
  */
 @Singleton
 public class SecretStoreRegistry {
 
-    /** The default KV mount for an organization's own external OpenBao when it does not give one. */
-    private static final String DEFAULT_EXTERNAL_MOUNT = "secret";
+    /** The type of Credvane's own (platform) store, in organization settings and value references. */
+    public static final String PLATFORM_TYPE = "platform";
 
     private final InMemorySecretStore memory;
-    private final HttpClient httpClient;
     private final PlatformSecrets platform;
-    private final OutboundUrlGuard guard;
     private final boolean memoryEnabled;
     private final Map<String, SecretStoreBackend> backends;
     private final StoreSettingsRepository storeSettings;
     private final ObjectMapper json;
 
-    public SecretStoreRegistry(InMemorySecretStore memory, @Client HttpClient httpClient,
-                               PlatformSecrets platform, OutboundUrlGuard guard,
+    public SecretStoreRegistry(InMemorySecretStore memory, PlatformSecrets platform,
                                @Value("${credvane.secret-store.memory.enabled:false}") boolean memoryEnabled,
                                List<SecretStoreBackend> backends, StoreSettingsRepository storeSettings,
                                ObjectMapper json) {
@@ -50,19 +45,16 @@ public class SecretStoreRegistry {
         this.storeSettings = storeSettings;
         this.json = json;
         this.memory = memory;
-        this.httpClient = httpClient;
         this.platform = platform;
-        this.guard = guard;
         this.memoryEnabled = memoryEnabled;
     }
 
     /**
      * An organization that keeps its values in "Credvane's own store" writes them under its own {@code orgs/<id>/}
-     * prefix in the one platform store, whatever backend the operator configured. The reference type stays
-     * {@code openbao} for continuity with existing value references.
+     * prefix in the one platform store, whatever backend the operator configured.
      */
     private SecretStore managedStore(UUID organizationId) {
-        return new PrefixedStore(platform.store(), OpenBaoSecretStore.TYPE, "orgs/" + organizationId + "/");
+        return new PrefixedStore(platform.store(), PLATFORM_TYPE, "orgs/" + organizationId + "/");
     }
 
     public boolean memoryAvailable() {
@@ -80,7 +72,7 @@ public class SecretStoreRegistry {
         return Optional.ofNullable(type == null ? null : backends.get(type));
     }
 
-    /** Whether the organization keeps its values in one of the backends (rather than OpenBao or memory). */
+    /** Whether the organization keeps its values in one of the backends (rather than the platform store or memory). */
     public boolean usesBackend(Organization org) {
         return backends.containsKey(org.secretStoreType());
     }
@@ -158,13 +150,8 @@ public class SecretStoreRegistry {
         probe(managedStore(organizationId));
     }
 
-    /** Checks that an OpenBao of the organization's own can hold values: write, read back, delete. */
-    public void verifyExternal(String uri, SecretValue token, String mount) {
-        probe(external(uri, token.reveal(), mount));
-    }
-
     private static void probe(SecretStore store) {
-        String path = "credvane-probe/" + UUID.randomUUID();
+        String path = "probe/" + UUID.randomUUID();
         store.put(path, SecretValue.of("probe"));
         try {
             Optional<SecretValue> read = store.get(path);
@@ -184,7 +171,7 @@ public class SecretStoreRegistry {
                 }
                 yield memory;
             }
-            case OpenBaoSecretStore.TYPE -> openBaoFor(org);
+            case PLATFORM_TYPE -> managedStore(org.id());
             default -> {
                 SecretStoreBackend backend = backends.get(type);
                 if (backend == null) {
@@ -198,28 +185,6 @@ public class SecretStoreRegistry {
                 yield backend.open(new SecretStoreBackend.Config(org.id(), settingsOf(org.id()), secretsOf(org)));
             }
         };
-    }
-
-    private SecretStore openBaoFor(Organization org) {
-        if (!org.externalSecretStore()) {
-            return managedStore(org.id());
-        }
-        SecretValue token = platform.get(org.secretStoreConfigRef())
-                .orElseThrow(() -> new SecretStoreException("the secret store's access token was not found"));
-        return external(org.secretStoreUri(), token.reveal(), org.secretStoreMount());
-    }
-
-    private SecretStore external(String uri, String token, String mount) {
-        if (uri == null || uri.isBlank()) {
-            throw new SecretStoreException("the secret store has no address");
-        }
-        try {
-            guard.check(uri);
-        } catch (IllegalArgumentException e) {
-            throw new SecretStoreException("the secret store address is not allowed: " + e.getMessage());
-        }
-        return new OpenBaoSecretStore(httpClient.toBlocking(),
-                new OpenBaoSettings(uri, token, mount == null || mount.isBlank() ? DEFAULT_EXTERNAL_MOUNT : mount));
     }
 
     private record Ref(String type, String path) {

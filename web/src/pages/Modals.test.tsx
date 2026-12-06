@@ -87,10 +87,7 @@ const settings: Settings = {
   admins: { groups: [], configuredGroups: ['credvane-admins'], people: [] },
   secretStore: {
     mode: 'MANAGED',
-    uri: null,
-    mount: null,
-    tokenSet: false,
-    availableModes: ['EXTERNAL', 'MANAGED', 'aws'],
+    availableModes: ['MANAGED', 'aws'],
     backends: [
       {
         type: 'aws',
@@ -924,29 +921,22 @@ describe('settings sections', () => {
     'GET /api/admin/settings': settings,
   });
 
-  it('asks for the OpenBao details only when the secret store is external', async () => {
+  it("sends only the mode for Credvane's platform store", async () => {
     const { calls } = mockApi({ ...settingsMocks(), 'PUT /api/admin/settings/secret-store': settings });
     app('/admin/settings/secret-store');
     await userEvent.click(await screen.findByRole('button', { name: 'Edit Secret store' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).queryByLabelText(/openbao address/i)).not.toBeInTheDocument();
     expect(within(dialog).getByText(/separated per organization/i)).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText(/address/i)).not.toBeInTheDocument();
 
     await userEvent.click(within(dialog).getByLabelText(/keep credential values in/i));
-    await userEvent.click(
-      await screen.findByRole('option', { name: 'My own OpenBao (token, older setting)', hidden: true }),
-    );
-    await userEvent.type(await within(dialog).findByLabelText(/openbao address/i), 'https://bao.example.com');
-    await userEvent.type(within(dialog).getByLabelText(/access token/i), 'bao-token');
+    expect(await screen.findByRole('option', { name: 'AWS Secrets Manager', hidden: true })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /my own openbao/i, hidden: true })).not.toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(calls.some((c) => c.key === 'PUT /api/admin/settings/secret-store')).toBe(true));
-    expect(calls.find((c) => c.key === 'PUT /api/admin/settings/secret-store')?.body).toEqual({
-      mode: 'EXTERNAL',
-      uri: 'https://bao.example.com',
-      mount: 'secret',
-      token: 'bao-token',
-    });
+    expect(calls.find((c) => c.key === 'PUT /api/admin/settings/secret-store')?.body).toEqual({ mode: 'MANAGED' });
   });
 
   it('asks for the settings of a backend, showing conditional ones only when they apply', async () => {

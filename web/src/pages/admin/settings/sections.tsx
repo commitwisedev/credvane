@@ -56,7 +56,6 @@ import { QueryState } from '../../../components/QueryState';
 
 const modeLabels: Record<string, string> = {
   MANAGED: "Credvane's platform store",
-  EXTERNAL: 'My own OpenBao (token, older setting)',
   MEMORY: 'In memory (development only)',
 };
 
@@ -406,13 +405,6 @@ export function SecretStoreSummary({ store }: { store: SecretStoreSettings }) {
       <Table verticalSpacing="xs">
         <Table.Tbody>
           <Row label="Kept in">{modeLabel(store, store.mode)}</Row>
-          {store.mode === 'EXTERNAL' && (
-            <>
-              <Row label="Address">{store.uri}</Row>
-              <Row label="Mount">{store.mount}</Row>
-              <Row label="Access token">{store.tokenSet ? 'Stored' : none}</Row>
-            </>
-          )}
           {backend &&
             backend.fields
               .filter((f) => applies(f, store.settings))
@@ -467,14 +459,10 @@ export function SecretStoreForm({ store, onDone }: { store: SecretStoreSettings;
   const form = useForm({
     initialValues: {
       mode: store.mode,
-      uri: store.uri ?? '',
-      mount: store.mount ?? 'secret',
-      token: '',
       settings: { ...store.settings } as Record<string, string>,
       secrets: {} as Record<string, string>,
     },
   });
-  const external = form.values.mode === 'EXTERNAL';
   const backend = store.backends.find((b) => b.type === form.values.mode);
   const sameBackend = backend !== undefined && backend.type === store.mode;
   const locked = store.locked;
@@ -524,32 +512,6 @@ export function SecretStoreForm({ store, onDone }: { store: SecretStoreSettings;
             form.setFieldValue('secrets', {});
           }}
         />
-        {external && (
-          <>
-            <TextInput
-              label="OpenBao address"
-              placeholder="https://openbao.example.com"
-              required
-              disabled={locked}
-              {...form.getInputProps('uri')}
-            />
-            <TextInput
-              label="KV mount"
-              description="A KV version 2 mount."
-              disabled={locked}
-              {...form.getInputProps('mount')}
-            />
-            <PasswordInput
-              label="Access token"
-              autoComplete="off"
-              description="Needs permission to write, read and delete under the mount. Kept in Credvane's own secret store and never shown again."
-              placeholder={store.tokenSet ? 'Leave blank to keep the stored token' : undefined}
-              required={!store.tokenSet}
-              disabled={locked}
-              {...form.getInputProps('token')}
-            />
-          </>
-        )}
         {backend &&
           backend.fields
             .filter((f) => applies(f, { ...Object.fromEntries(backend.fields.map((x) => [x.name, settingOf(x)])) }))

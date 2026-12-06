@@ -46,8 +46,8 @@ single **default organization** (see below). The data model stays per organizati
   parts are stored in Credvane's own secret store.
 
 Settings, edited by org admins on the Settings pages. Ordinary values are columns on the organization;
-secrets are kept in Credvane's own OpenBao and the organization holds only a reference (the path) to each, so a secret
-can be replaced but never read back.
+secrets are kept in Credvane's own (platform) secret store and the organization holds only a reference (the path)
+to each, so a secret can be replaced but never read back.
 
 - **General:** name, email domain (above) and a contact (name and email) shown to people in the app.
 - **Admins:** admin groups (the configured ones read-only, more can be added), and admin people added by email (they

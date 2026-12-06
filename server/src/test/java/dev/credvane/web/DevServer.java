@@ -39,13 +39,13 @@ import java.util.Set;
 @EnabledIfSystemProperty(named = "devserver", matches = "\\d+")
 class DevServer implements TestPropertyProvider {
 
-    /** With OPENBAO_TOKEN set, Credvane's own secret store is the real OpenBao instead of the in-memory stand-in. */
+    /**
+     * Credvane's own secret store is the in-memory stand-in unless CREDVANE_SECRET_STORE_PLATFORM_TYPE (and its fields)
+     * are set in the environment, as for a real deployment.
+     */
     @Override
     public Map<String, String> getProperties() {
-        String token = System.getenv("OPENBAO_TOKEN");
-        return token == null || token.isBlank() ? Map.of() : Map.of(
-                "credvane.secret-store.openbao.token", token,
-                "credvane.secret-store.openbao.uri", System.getenv().getOrDefault("OPENBAO_URI", "http://localhost:8200"));
+        return Map.of();
     }
 
 
@@ -65,8 +65,7 @@ class DevServer implements TestPropertyProvider {
             Organization org = defaultOrganization.get();
             var adminUser = orgs.findOrProvisionPerson(org, "root@example.com", "Rhea Root");
             Principal admin = new Principal(org, adminUser, true);
-            settings.saveSecretStore(admin, new OrganizationSettingsService.SecretStoreInput(
-                    OrganizationSettingsService.StoreMode.MEMORY, null, null, null));
+            settings.saveSecretStore(admin, new OrganizationSettingsService.SecretStoreInput(OrganizationSettingsService.StoreMode.MEMORY));
             org = settings.saveTokens(admin, Duration.ofDays(14).toHours(), 24);
             admin = new Principal(org, adminUser, true);
             sourceConfig.save(admin, "apikey", null, Map.of("probeUrl", source.probeUrl()));

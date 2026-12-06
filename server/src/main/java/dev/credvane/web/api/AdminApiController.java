@@ -437,8 +437,7 @@ public class AdminApiController {
             }
         }
         return toDto(settings.saveSecretStore(api.principal(request, authentication),
-                new OrganizationSettingsService.SecretStoreInput(mode, body.uri(), body.mount(), body.token(),
-                        backend, body.settings(), body.secrets())));
+                new OrganizationSettingsService.SecretStoreInput(mode, backend, body.settings(), body.secrets())));
     }
 
     /** Tests connectivity to the organization's configured secret store without changing anything. */
@@ -458,15 +457,11 @@ public class AdminApiController {
     private SettingsDto toDto(Organization org) {
         var reason = settings.lockedReason(org);
         boolean onBackend = settings.mode(org) == OrganizationSettingsService.StoreMode.BACKEND;
-        // The older "my own OpenBao" setting is offered only to organizations already using it; others choose the
-        // OpenBao backend, which also signs in with AppRole.
-        boolean onExternal = settings.mode(org) == OrganizationSettingsService.StoreMode.EXTERNAL;
         List<String> modes = new java.util.ArrayList<>(settings.availableModes().stream()
-                .filter(m -> m != OrganizationSettingsService.StoreMode.EXTERNAL || onExternal)
                 .map(Enum::name).sorted().toList());
         stores.backends().forEach(b -> modes.add(b.type()));
         var store = new SecretStoreDto(onBackend ? org.secretStoreType() : settings.mode(org).name(),
-                org.secretStoreUri(), org.secretStoreMount(), org.externalSecretStore() && !onBackend, modes,
+                modes,
                 reason.isPresent(), reason.orElse(null),
                 stores.backends().stream().map(b -> new StoreBackendDto(b.type(), b.displayName(), b.fields().stream()
                         .map(f -> new StoreFieldDto(f.name(), f.label(), f.required(), f.secret(), f.description(),

@@ -8,8 +8,7 @@ import jakarta.inject.Singleton;
 import java.time.Clock;
 
 /**
- * An OpenBao the organization runs, KV version 2. (Type {@code bao}: {@code openbao} is the type of values in
- * Credvane's own OpenBao and of the older "my own OpenBao" setting, which keeps working for organizations using it.)
+ * An OpenBao, KV version 2: the platform store when the operator chooses it, or an organization's own store.
  */
 @Singleton
 public class OpenBaoBackend extends KvBackend {

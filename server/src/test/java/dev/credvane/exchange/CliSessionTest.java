@@ -82,8 +82,7 @@ class CliSessionTest {
         org = orgs.create("CLI org", "c" + UUID.randomUUID().toString().substring(0, 8), null, "credvane-admin");
         OrganizationUser adminUser = orgs.findOrProvisionPerson(org, "admin@example.com", "Admin");
         Principal admin = new Principal(org, adminUser, true);
-        settings.saveSecretStore(admin, new OrganizationSettingsService.SecretStoreInput(
-                OrganizationSettingsService.StoreMode.MEMORY, null, null, null));
+        settings.saveSecretStore(admin, new OrganizationSettingsService.SecretStoreInput(OrganizationSettingsService.StoreMode.MEMORY));
         org = settings.saveTokens(admin, Duration.ofDays(7).toHours(), 24);
         admin = new Principal(org, adminUser, true);
         sourceConfig.save(admin, "apikey", null, Map.of("probeUrl", source.probeUrl()));

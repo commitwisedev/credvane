@@ -58,8 +58,7 @@ class AccessReviewsApiTest extends ApiTestSupport {
         Organization org = organization(adminEmail);
         OrganizationUser adminUser = orgs.findPersonByEmail(org.id(), adminEmail).orElseThrow();
         Principal admin = new Principal(org, adminUser, true);
-        settings.saveSecretStore(admin, new OrganizationSettingsService.SecretStoreInput(
-                OrganizationSettingsService.StoreMode.MEMORY, null, null, null));
+        settings.saveSecretStore(admin, new OrganizationSettingsService.SecretStoreInput(OrganizationSettingsService.StoreMode.MEMORY));
         sourceConfig.save(admin, "apikey", null, Map.of("probeUrl", source.probeUrl()));
         CredentialSpec spec = specs.create(admin, "Deploy key", "apikey", null, null, Set.of(), true, null);
         String aliceEmail = unique("alice") + "@example.net";

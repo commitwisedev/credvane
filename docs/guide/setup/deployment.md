@@ -84,7 +84,7 @@ private-network outbound calls, and enables the control panel. A production cont
 | `DATASOURCES_DEFAULT_USERNAME` | Postgres user (needs rights to create and migrate the `credvane` schema). |
 | `DATASOURCES_DEFAULT_PASSWORD` | Postgres password. |
 | `CREDVANE_SECRET_STORE_PLATFORM_TYPE` | Credvane's platform secret store backend: `bao` (OpenBao), `vault`, `aws`, `azure` or `gcp`. The backend's own fields follow as `CREDVANE_SECRET_STORE_*` — see [secret stores](secret-stores.md) for each. There is no default; Credvane will not start without a platform store (or `CREDVANE_SECRET_STORE_MEMORY_ENABLED=true` for dev/test only). |
-| `CREDVANE_SECRET_STORE_ADDRESS`, `CREDVANE_SECRET_STORE_TOKEN` | For `bao`/`vault`: the server address and a token with create/read/update/delete on the mount (`CREDVANE_SECRET_STORE_MOUNT`, default `secret`) and prefix (`CREDVANE_SECRET_STORE_PREFIX`, default `credvane`). AppRole and the cloud backends' ambient/workload identity are in [secret stores](secret-stores.md). |
+| `CREDVANE_SECRET_STORE_ADDRESS`, `CREDVANE_SECRET_STORE_TOKEN` | For `bao`/`vault`: the server address and a token with create/read/update/delete on the mount (`CREDVANE_SECRET_STORE_MOUNT`, default `secret`) and the `credvane/` path inside your prefix (`CREDVANE_SECRET_STORE_PREFIX`, default empty). AppRole and the cloud backends' ambient/workload identity are in [secret stores](secret-stores.md). |
 | `OAUTH_ISSUER` | OIDC issuer URL (its `.well-known/openid-configuration` must be reachable from the container). The sign-in route is `/oauth/login/oidc`. |
 | `OAUTH_CLIENT_ID` | OIDC client id. |
 | `OAUTH_CLIENT_SECRET` | OIDC client secret. |
@@ -115,7 +115,7 @@ members of the admin groups are admins.
 
 | Variable | Default | What it sets |
 |---|---|---|
-| `CREDVANE_SECRET_STORE_MOUNT`, `CREDVANE_SECRET_STORE_PREFIX` | `secret`, `credvane` | `bao`/`vault`: the KV v2 mount and the path prefix Credvane writes under. |
+| `CREDVANE_SECRET_STORE_MOUNT`, `CREDVANE_SECRET_STORE_PREFIX` | `secret`, empty | `bao`/`vault`: the KV v2 mount, and your own prefix. Credvane writes under `<prefix>/credvane/` ([where Credvane writes](secret-stores.md#where-credvane-writes)). |
 | `CREDVANE_SECRET_STORE_PLATFORM_VERIFY_ON_START` | `true` | Round-trip a probe value at boot and refuse to start if the platform store cannot hold it. |
 
 ## First start
@@ -175,7 +175,7 @@ consistent** — a credential row in Postgres references a value in OpenBao, so 
 OpenBao state (or the reverse) leaves dangling references. Take the two backups close together, ideally during low
 activity, and restore them as a pair.
 
-> Losing OpenBao loses every credential value **and** the value-fingerprint key (`credvane/value-fingerprint-key`),
+> Losing OpenBao loses every credential value **and** the value-fingerprint key (`<prefix>/credvane/value-fingerprint-key`),
 > which cannot be regenerated without re-fingerprinting. Treat the OpenBao backup and its unseal/recovery keys as the
 > most sensitive artifact you hold.
 

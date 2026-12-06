@@ -149,9 +149,8 @@ Java tests start a throwaway Postgres with Testcontainers and use an in-memory s
 local services. Tests sign in by sending an `X-Test-User: email|group1,group2` header, which only exists on the test
 classpath.
 
-Two tests are tools that only run when asked:
+One test is a tool that only runs when asked:
 
-- `OpenBaoSecretStoreTest` checks the OpenBao client against a real OpenBao. Run it with `OPENBAO_TOKEN` set.
 - `DevServer` starts the whole app with seeded data and a fake source, without Keycloak:
 
   ```
