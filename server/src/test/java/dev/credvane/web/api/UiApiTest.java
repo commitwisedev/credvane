@@ -126,7 +126,7 @@ class UiApiTest {
     void signedOutSessionIsAnonymous() {
         Map<String, Object> session = json(get("/api/session", null, null));
         assertEquals(false, session.get("authenticated"));
-        assertEquals("/oauth/login/keycloak", session.get("oidcLoginPath"));
+        assertEquals("/oauth/login/oidc", session.get("oidcLoginPath"));
     }
 
     @Test

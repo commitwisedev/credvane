@@ -29,7 +29,7 @@ public class SessionApiController {
     private final String oidcLoginPath;
 
     public SessionApiController(MembershipService membership, Identities identities,
-                                @Value("${credvane.oidc-login-path:/oauth/login/keycloak}") String oidcLoginPath) {
+                                @Value("${credvane.oidc-login-path:/oauth/login/oidc}") String oidcLoginPath) {
         this.membership = membership;
         this.identities = identities;
         this.oidcLoginPath = oidcLoginPath;

@@ -35,9 +35,9 @@ class SessionIssuerValidatorTest {
     void theSignInsIdTokenCheckIsLetThrough() {
         Claims provider = issuedBy("https://id.example.com/realms/test");
         assertTrue(validator.validate(provider, null));
-        assertTrue(validator.validate(provider, HttpRequest.GET("/oauth/callback/keycloak?code=x&state=y")));
+        assertTrue(validator.validate(provider, HttpRequest.GET("/oauth/callback/oidc?code=x&state=y")));
         assertFalse(validator.validate(provider, HttpRequest.GET("/oauth/callbackx")));
-        assertFalse(validator.validate(provider, HttpRequest.GET("/oauth/login/keycloak")));
+        assertFalse(validator.validate(provider, HttpRequest.GET("/oauth/login/oidc")));
     }
 
     @Test

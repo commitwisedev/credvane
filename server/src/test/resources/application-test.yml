@@ -13,7 +13,7 @@ micronaut:
       clients:
         # application.yml declares the sign-in client; tests run without one (they sign in with X-Test-User). The values
         # stand in for its OAUTH_* placeholders, which are resolved even for a disabled client. Not real.
-        keycloak:
+        oidc:
           enabled: false
           client-id: test-client
           client-secret: test-only-not-a-secret

@@ -19,7 +19,7 @@ public class RootController {
     private final SpaPage page;
     private final String oidcLoginPath;
 
-    public RootController(SpaPage page, @Value("${credvane.oidc-login-path:/oauth/login/keycloak}") String oidcLoginPath) {
+    public RootController(SpaPage page, @Value("${credvane.oidc-login-path:/oauth/login/oidc}") String oidcLoginPath) {
         this.page = page;
         this.oidcLoginPath = oidcLoginPath;
     }

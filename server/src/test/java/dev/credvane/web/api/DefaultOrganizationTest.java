@@ -87,7 +87,7 @@ class DefaultOrganizationTest extends ApiTestSupport {
             HttpResponse<String> response = noRedirects.toBlocking().exchange(
                     HttpRequest.GET("/login/start").accept(MediaType.TEXT_HTML), String.class);
             assertEquals(HttpStatus.SEE_OTHER, response.getStatus());
-            assertEquals("/oauth/login/keycloak", response.header("Location"));
+            assertEquals("/oauth/login/oidc", response.header("Location"));
         }
     }
 
