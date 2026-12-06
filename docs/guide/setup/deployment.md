@@ -132,11 +132,25 @@ installed in the container:
 
 - **Kubernetes:** `livenessProbe` → `httpGet` on `/health/liveness`, `readinessProbe` → `httpGet` on
   `/health/readiness`, both port `9091`. No in-container tooling is needed.
-- **Docker Compose:** a `HEALTHCHECK` runs *inside* the container, which is a minimal JRE image without `curl`/`wget`,
-  so either add such a tool to the image or have the surrounding proxy/load balancer probe `/health` instead.
+- **Docker and Compose:** the image has its own `HEALTHCHECK` on `/health` (it uses bash, since the image has no
+  `curl` or `wget`). The container turns healthy once the server answers `UP`, so `depends_on` with
+  `condition: service_healthy` and `docker compose up --wait` wait for a working server. It probes
+  `MICRONAUT_SERVER_PORT` (default `9091`) inside the container.
 
 The other management endpoints (`/prometheus`, `/metrics`, `/env`, `/beans`, …) require authentication and are not
 reachable anonymously; scrape Prometheus over an internal network or with a credentialed scraper.
+
+## Logs
+
+Credvane logs to standard output. `CREDVANE_LOG_FORMAT` picks the format:
+
+| Value | Format |
+|---|---|
+| `text` (default) | One line per entry: time, thread, level, logger, message. No colors. |
+| `json` | One JSON object per line, for a log collector: `timestamp` (epoch milliseconds), `level`, `threadName`, `loggerName`, `formattedMessage`, `throwable`. The startup banner is left out. |
+| `color` | Text with ANSI colors, for a terminal. `./gradlew run` uses it unless the variable is set. |
+
+Log lines never contain credential values.
 
 ## Behind a reverse proxy
 

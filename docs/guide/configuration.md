@@ -70,6 +70,12 @@ Group changes at the identity provider, including leaving an admin group, apply 
 | `CREDVANE_ADMIN_API_RATE_LIMIT_PER_MINUTE` (`credvane.admin-api.rate-limit-per-minute`) | `300` | Requests per admin API key per minute before `429`; 0 turns it off. Per instance. |
 | `CREDVANE_CLI_SESSION_LIFETIME` (`credvane.cli.session-lifetime`) | `12h` | How long a CLI session from `credvane login` in the browser lasts; never longer than the organization's exchange token maximum. See [the CLI](tasks/cli.md#sign-in-with-your-browser). |
 
+## Logs
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CREDVANE_LOG_FORMAT` | `text` | `text`, `json` (one object per line) or `color`. See [logs](setup/deployment.md#logs). |
+
 ## Local development only
 
 `mise` loads `.env.local` (see `.env.example`), which `mise run keycloak-setup` writes, including the `OAUTH_*`

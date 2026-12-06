@@ -43,6 +43,8 @@ import io.swagger.v3.oas.annotations.info.Info;
 public class Application {
 
     public static void main(String[] args) {
-        Micronaut.run(Application.class, args);
+        // No ASCII-art banner when the logs are JSON: a log collector would read it as broken lines.
+        boolean json = "json".equalsIgnoreCase(System.getenv("CREDVANE_LOG_FORMAT"));
+        Micronaut.build(args).mainClass(Application.class).banner(!json).start();
     }
 }
