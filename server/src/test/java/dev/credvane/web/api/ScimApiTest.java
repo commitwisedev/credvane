@@ -20,13 +20,17 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** SCIM provisioning as Okta and Entra send it: lookups, create, rename, deactivate (offboards) and reactivate. */
+/**
+ * SCIM provisioning as Okta, Entra and Pocket ID send it: lookups, create, rename, deactivate (offboards), reactivate,
+ * linking people who are already in Credvane, and groups.
+ */
 @MicronautTest(transactional = false)
 @Property(name = "credvane.default-org.admins", value = "scim-admin@example.com")
 class ScimApiTest extends ApiTestSupport {
 
     static final String ADMIN = "scim-admin@example.com";
     static final String SCIM_JSON = "application/scim+json";
+    static final List<String> LIST = List.of("urn:ietf:params:scim:api:messages:2.0:ListResponse");
     static FakeSource service;
 
     @Inject JobRunner jobs;
@@ -59,6 +63,132 @@ class ScimApiTest extends ApiTestSupport {
         return Map.of("schemas", List.of("urn:ietf:params:scim:schemas:core:2.0:User"), "userName", email,
                 "name", Map.of("givenName", "Pat", "familyName", "Leaver"),
                 "emails", List.of(Map.of("value", email, "primary", true, "type", "work")), "active", true);
+    }
+
+    String filter(String expression) {
+        return java.net.URLEncoder.encode(expression, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /** A user as Pocket ID sends it: its own username, given and family names, and its id as externalId. */
+    Map<String, Object> pocketIdUser(String externalId, String username, String email) {
+        return Map.of("schemas", List.of("urn:ietf:params:scim:schemas:core:2.0:User"), "externalId", externalId,
+                "userName", username, "name", Map.of("givenName", "Sam", "familyName", "Example"),
+                "active", true, "emails", List.of(Map.of("value", email, "primary", true)));
+    }
+
+    @SuppressWarnings("unchecked")
+    List<Map<String, Object>> resources(Map<String, Object> list) {
+        return (List<Map<String, Object>>) list.get("Resources");
+    }
+
+    @Test
+    void pocketIdLinksPeopleAlreadyInCredvaneAndTheListingHoldsOnlyWhatSCIMProvisioned() {
+        String token = token();
+        // The admin signed in before SCIM was set up. Pocket ID removes every listed person it does not know, so the
+        // listing must not show them until Pocket ID has linked them.
+        Map<String, Object> before = scimJson(scim(HttpRequest.GET("/scim/v2/Users?count=1000&startIndex=1"), token));
+        assertTrue(resources(before).stream().noneMatch(r -> ADMIN.equals(r.get("userName"))));
+        assertEquals(1, ((Number) scimJson(scim(HttpRequest.GET("/scim/v2/Users?filter="
+                + filter("userName eq \"" + ADMIN + "\"")), token)).get("totalResults")).intValue(),
+                "a lookup by email still finds them");
+
+        String externalId = unique("pid-admin");
+        HttpResponse<Map> linked = http.toBlocking().exchange(scim(HttpRequest.POST("/scim/v2/Users",
+                pocketIdUser(externalId, "scim-admin", ADMIN)), token), Map.class);
+        assertEquals(HttpStatus.OK, linked.getStatus());
+        assertEquals(externalId, linked.body().get("externalId"));
+        assertEquals(true, linked.body().get("active"));
+        assertEquals("Sam Example", linked.body().get("displayName"));
+        assertEquals(HttpStatus.OK, status(get("/api/context", ADMIN, null)), "still an admin, still signed in");
+
+        Map<String, Object> after = scimJson(scim(HttpRequest.GET("/scim/v2/Users?count=1000&startIndex=1"), token));
+        assertTrue(resources(after).stream().anyMatch(r -> externalId.equals(r.get("externalId"))));
+        Map<String, Object> byExternalId = scimJson(scim(HttpRequest.GET("/scim/v2/Users?filter="
+                + filter("externalId eq \"" + externalId + "\"")), token));
+        assertEquals(ADMIN, resources(byExternalId).getFirst().get("userName"));
+
+        assertEquals(HttpStatus.CONFLICT, status(scim(HttpRequest.POST("/scim/v2/Users",
+                pocketIdUser(externalId, "scim-admin", ADMIN)), token)), "linked once");
+        assertEquals(HttpStatus.CONFLICT, status(scim(HttpRequest.POST("/scim/v2/Users",
+                pocketIdUser(externalId, "other", unique("other") + "@example.com")), token)),
+                "an externalId belongs to one person");
+        List<Map<String, Object>> audit = auditEntries(get("/api/admin/audit?action=SCIM_USER_LINKED", ADMIN, null));
+        assertTrue(audit.stream().anyMatch(e -> String.valueOf(e.get("detail")).equals(ADMIN)));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void pocketIdSyncsGroups() {
+        String token = token();
+        // Pocket ID's sync starts by listing users and groups.
+        Map<String, Object> empty = scimJson(scim(HttpRequest.GET("/scim/v2/Groups?count=1000&startIndex=1"), token));
+        assertEquals(LIST, empty.get("schemas"));
+        Map<String, Object> types = scimJson(scim(HttpRequest.GET("/scim/v2/ResourceTypes"), token));
+        assertTrue(resources(types).stream().anyMatch(t -> "/Groups".equals(t.get("endpoint"))));
+
+        String pat = (String) scimJson(scim(HttpRequest.POST("/scim/v2/Users", pocketIdUser(unique("pid-pat"), "pat",
+                unique("pat") + "@example.com")), token)).get("id");
+        String sam = (String) scimJson(scim(HttpRequest.POST("/scim/v2/Users", pocketIdUser(unique("pid-sam"), "sam",
+                unique("sam") + "@example.com")), token)).get("id");
+        String groupExternalId = unique("pid-group");
+        String name = unique("Developers ");
+        HttpResponse<Map> created = http.toBlocking().exchange(scim(HttpRequest.POST("/scim/v2/Groups", Map.of(
+                "schemas", List.of("urn:ietf:params:scim:schemas:core:2.0:Group"), "externalId", groupExternalId,
+                "displayName", name, "members", List.of(Map.of("value", pat)))), token), Map.class);
+        assertEquals(HttpStatus.CREATED, created.getStatus());
+        String group = (String) created.body().get("id");
+        List<Map<String, Object>> members = (List<Map<String, Object>>) created.body().get("members");
+        assertEquals(pat, members.getFirst().get("value"));
+        assertEquals("Sam Example", members.getFirst().get("display"));
+
+        assertEquals(HttpStatus.BAD_REQUEST, status(scim(HttpRequest.POST("/scim/v2/Groups", Map.of("displayName",
+                "Nobody", "members", List.of(Map.of("value", java.util.UUID.randomUUID().toString())))), token)));
+        assertEquals(HttpStatus.CONFLICT, status(scim(HttpRequest.POST("/scim/v2/Groups", Map.of("displayName",
+                "Twice", "externalId", groupExternalId)), token)));
+
+        // The listing gives members back, so the next sync sees the group is up to date.
+        Map<String, Object> listed = scimJson(scim(HttpRequest.GET("/scim/v2/Groups?filter="
+                + filter("externalId eq \"" + groupExternalId + "\"")), token));
+        assertEquals(1, ((List<?>) resources(listed).getFirst().get("members")).size());
+
+        // Pocket ID replaces the whole group.
+        Map<String, Object> replaced = scimJson(scim(HttpRequest.PUT("/scim/v2/Groups/" + group, Map.of(
+                "externalId", groupExternalId, "displayName", name,
+                "members", List.of(Map.of("value", pat), Map.of("value", sam)))), token));
+        assertEquals(2, ((List<?>) replaced.get("members")).size());
+
+        // Entra and Okta patch members.
+        String patchOp = "urn:ietf:params:scim:api:messages:2.0:PatchOp";
+        Map<String, Object> removed = scimJson(scim(HttpRequest.PATCH("/scim/v2/Groups/" + group, Map.of("schemas",
+                List.of(patchOp), "Operations", List.of(Map.of("op", "Remove", "path", "members",
+                        "value", List.of(Map.of("value", sam)))))), token));
+        assertEquals(1, ((List<?>) removed.get("members")).size());
+        Map<String, Object> okta = scimJson(scim(HttpRequest.PATCH("/scim/v2/Groups/" + group, Map.of("schemas",
+                List.of(patchOp), "Operations", List.of(
+                        Map.of("op", "add", "path", "members", "value", List.of(Map.of("value", sam))),
+                        Map.of("op", "remove", "path", "members[value eq \"" + pat + "\"]"),
+                        Map.of("op", "replace", "value", Map.of("displayName", name + " team"))))), token));
+        assertEquals(sam, ((List<Map<String, Object>>) okta.get("members")).getFirst().get("value"));
+        assertEquals(1, ((List<?>) okta.get("members")).size());
+        assertEquals(name + " team", okta.get("displayName"));
+
+        Map<String, Object> byName = scimJson(scim(HttpRequest.GET("/scim/v2/Groups?excludedAttributes=members&filter="
+                + filter("displayName eq \"" + name + " team\"")), token));
+        assertEquals(1, ((Number) byName.get("totalResults")).intValue());
+        assertTrue(!resources(byName).getFirst().containsKey("members"));
+
+        // Deleting a person takes them out of the listing and out of the group.
+        assertEquals(HttpStatus.NO_CONTENT, status(scim(HttpRequest.DELETE("/scim/v2/Users/" + sam), token)));
+        Map<String, Object> users = scimJson(scim(HttpRequest.GET("/scim/v2/Users?count=1000&startIndex=1"), token));
+        assertTrue(resources(users).stream().noneMatch(r -> sam.equals(r.get("id"))));
+        assertEquals(0, ((List<?>) scimJson(scim(HttpRequest.GET("/scim/v2/Groups/" + group), token))
+                .get("members")).size());
+
+        assertEquals(HttpStatus.NO_CONTENT, status(scim(HttpRequest.DELETE("/scim/v2/Groups/" + group), token)));
+        assertEquals(HttpStatus.NOT_FOUND, status(scim(HttpRequest.GET("/scim/v2/Groups/" + group), token)));
+        assertEquals(HttpStatus.NOT_FOUND, status(scim(HttpRequest.DELETE("/scim/v2/Groups/" + group), token)));
+        assertTrue(auditEntries(get("/api/admin/audit?action=SCIM_GROUP_DELETED", ADMIN, null)).stream()
+                .anyMatch(e -> String.valueOf(e.get("detail")).equals(name + " team")));
     }
 
     @Test

@@ -86,4 +86,4 @@ expose it.
 
 ## SCIM
 
-SCIM 2.0 users at `/scim/v2`, with a token from **People and workloads → Provisioning**. See [SCIM provisioning](setup/scim.md).
+SCIM 2.0 users and groups at `/scim/v2`, with a token from **People and workloads → Provisioning**. See [SCIM provisioning](setup/scim.md).

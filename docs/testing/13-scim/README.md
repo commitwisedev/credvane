@@ -71,13 +71,20 @@ works the same for everyone.
    and `/Schemas`. **Expect:** a User resource type and schema. Groups are not offered.
 10. **Paging.** Create three more people with the script (run it three times), then
     `curl -s "$CREDVANE/scim/v2/Users?startIndex=1&count=2" -H "Authorization: Bearer $SCIM_TOKEN" | jq '{totalResults, itemsPerPage}'`.
-    **Expect:** `itemsPerPage` 2, `totalResults` the number of people.
+    **Expect:** `itemsPerPage` 2, `totalResults` the number of people SCIM provisioned. `admin@example.com`, who
+    signed in and was never provisioned, is not listed.
 11. **A real identity provider (optional).** Point one at `$CREDVANE/scim/v2` with the token and repeat steps 4 and 7
     from there:
     - **Keycloak:** [Keycloak: send SCIM to Credvane](../../guide/setup/keycloak-scim.md) (needs a community
       extension; tried here is not claimed).
     - **Entra ID or Okta:** [SCIM provisioning](../../guide/setup/scim.md). Credvane must be reachable from the
       internet (a tunnel such as `cloudflared tunnel --url http://localhost:9091` works for a test).
+    - **Pocket ID:** set SCIM provisioning on the Credvane OIDC client, with an allowed user group that holds
+      `admin@example.com` and one other user. Run a sync.
+      **Expect:** no `SCIM request failed` in Pocket ID's log. `admin@example.com` is linked (a `SCIM_USER_LINKED`
+      audit entry), still an admin and still signed in. The other user is added, and the group is listed at
+      `/scim/v2/Groups` with both as members. People in Credvane who are not in Pocket ID are not offboarded. Remove
+      the other user from the group and sync again: **Expect:** they are offboarded.
 
 ## Cleanup
 

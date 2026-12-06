@@ -47,6 +47,11 @@ public enum AuditAction {
             "manualRevocations"),
     SCIM_TOKEN_GENERATED("The SCIM token was generated", AuditSeverity.NOTICE),
     SCIM_TOKEN_REVOKED("The SCIM token was revoked", AuditSeverity.WARNING),
+    SCIM_USER_LINKED("A person who was already in Credvane was linked to the identity provider over SCIM",
+            AuditSeverity.NOTICE, "email", "externalId"),
+    SCIM_GROUP_CREATED("The identity provider created a group over SCIM", AuditSeverity.INFO, "name", "members"),
+    SCIM_GROUP_UPDATED("The identity provider changed a group over SCIM", AuditSeverity.INFO, "name", "members"),
+    SCIM_GROUP_DELETED("The identity provider deleted a group over SCIM", AuditSeverity.INFO, "name"),
 
     // ---- leaks ----
     LEAK_CHECKED("A value was looked up as leaked", null, "credentialsMatched", "tokenMatched"),

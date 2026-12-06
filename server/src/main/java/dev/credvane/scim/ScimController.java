@@ -59,23 +59,35 @@ import java.util.regex.Pattern;
 public class ScimController {
 
     static final String USER_SCHEMA = "urn:ietf:params:scim:schemas:core:2.0:User";
+    static final String GROUP_SCHEMA = "urn:ietf:params:scim:schemas:core:2.0:Group";
     static final String LIST_SCHEMA = "urn:ietf:params:scim:api:messages:2.0:ListResponse";
     static final String ERROR_SCHEMA = "urn:ietf:params:scim:api:messages:2.0:Error";
     static final String PATCH_SCHEMA = "urn:ietf:params:scim:api:messages:2.0:PatchOp";
 
     /** The filters identity providers send to look someone up before creating them. */
     private static final Pattern FILTER = Pattern.compile(
-            "^\\s*(userName|emails(?:\\.value)?|emails\\[type eq \"work\"]\\.value)\\s+eq\\s+\"([^\"]*)\"\\s*$",
+            "^\\s*(userName|externalId|emails(?:\\.value)?|emails\\[type eq \"work\"]\\.value)\\s+eq\\s+\"([^\"]*)\"\\s*$",
             Pattern.CASE_INSENSITIVE);
+
+    /** The filters identity providers send to look a group up. */
+    private static final Pattern GROUP_FILTER = Pattern.compile(
+            "^\\s*(displayName|externalId)\\s+eq\\s+\"([^\"]*)\"\\s*$", Pattern.CASE_INSENSITIVE);
+
+    /** A PATCH path that picks one member: {@code members[value eq "<id>"]}. */
+    private static final Pattern MEMBER_PATH = Pattern.compile(
+            "^\\s*members\\s*\\[\\s*value\\s+eq\\s+\"([^\"]*)\"\\s*]\\s*$", Pattern.CASE_INSENSITIVE);
 
     private final ScimTokenService tokens;
     private final OrganizationService organizations;
     private final OffboardingService offboarding;
+    private final ScimDirectory directory;
 
-    public ScimController(ScimTokenService tokens, OrganizationService organizations, OffboardingService offboarding) {
+    public ScimController(ScimTokenService tokens, OrganizationService organizations, OffboardingService offboarding,
+                          ScimDirectory directory) {
         this.tokens = tokens;
         this.organizations = organizations;
         this.offboarding = offboarding;
+        this.directory = directory;
     }
 
     // ---- discovery ----
@@ -96,23 +108,34 @@ public class ScimController {
 
     @Get("/ResourceTypes")
     public HttpResponse<?> resourceTypes(HttpRequest<?> request) {
-        return withAuth(request, actor -> HttpResponse.ok(list(List.of(Map.of(
-                "schemas", List.of("urn:ietf:params:scim:schemas:core:2.0:ResourceType"),
-                "id", "User", "name", "User", "endpoint", "/Users", "schema", USER_SCHEMA)), 1, 1)));
+        String type = "urn:ietf:params:scim:schemas:core:2.0:ResourceType";
+        return withAuth(request, actor -> HttpResponse.ok(list(List.of(
+                Map.of("schemas", List.of(type), "id", "User", "name", "User", "endpoint", "/Users",
+                        "schema", USER_SCHEMA),
+                Map.of("schemas", List.of(type), "id", "Group", "name", "Group", "endpoint", "/Groups",
+                        "schema", GROUP_SCHEMA)), 2, 1)));
     }
 
     @Get("/Schemas")
     public HttpResponse<?> schemas(HttpRequest<?> request) {
-        return withAuth(request, actor -> HttpResponse.ok(list(List.of(Map.of(
-                "schemas", List.of("urn:ietf:params:scim:schemas:core:2.0:Schema"),
-                "id", USER_SCHEMA, "name", "User",
-                "attributes", List.of(
-                        attribute("userName", "string", true, true),
-                        attribute("displayName", "string", false, false),
-                        attribute("active", "boolean", false, false),
-                        Map.of("name", "emails", "type", "complex", "multiValued", true, "required", false),
-                        Map.of("name", "name", "type", "complex", "multiValued", false, "required", false)))),
-                1, 1)));
+        String schema = "urn:ietf:params:scim:schemas:core:2.0:Schema";
+        return withAuth(request, actor -> HttpResponse.ok(list(List.of(
+                Map.of("schemas", List.of(schema), "id", USER_SCHEMA, "name", "User",
+                        "attributes", List.of(
+                                attribute("userName", "string", true, true),
+                                attribute("externalId", "string", false, false),
+                                attribute("displayName", "string", false, false),
+                                attribute("active", "boolean", false, false),
+                                Map.of("name", "emails", "type", "complex", "multiValued", true, "required", false),
+                                Map.of("name", "name", "type", "complex", "multiValued", false,
+                                        "required", false))),
+                Map.of("schemas", List.of(schema), "id", GROUP_SCHEMA, "name", "Group",
+                        "attributes", List.of(
+                                attribute("displayName", "string", true, false),
+                                attribute("externalId", "string", false, false),
+                                Map.of("name", "members", "type", "complex", "multiValued", true,
+                                        "required", false)))),
+                2, 1)));
     }
 
     // ---- users ----
@@ -121,22 +144,28 @@ public class ScimController {
     public HttpResponse<?> users(HttpRequest<?> request, @QueryValue @Nullable String filter,
                                  @QueryValue @Nullable Integer startIndex, @QueryValue @Nullable Integer count) {
         return withAuth(request, actor -> {
+            Map<UUID, ScimUser> links = directory.links(actor.org().id());
             List<OrganizationUser> people;
             if (filter != null && !filter.isBlank()) {
                 Matcher m = FILTER.matcher(filter);
                 if (!m.matches()) {
-                    return error(HttpStatus.BAD_REQUEST, "Only filters of the form userName eq \"...\" or "
-                            + "emails.value eq \"...\" are supported.", "invalidFilter");
+                    return error(HttpStatus.BAD_REQUEST, "Only filters of the form userName eq \"...\", "
+                            + "emails.value eq \"...\" or externalId eq \"...\" are supported.", "invalidFilter");
                 }
-                people = organizations.findPersonByEmail(actor.org().id(), Identity.normalize(m.group(2)))
-                        .map(List::of).orElseGet(List::of);
+                Optional<OrganizationUser> found = m.group(1).equalsIgnoreCase("externalId")
+                        ? directory.byExternalId(actor.org().id(), m.group(2))
+                                .flatMap(l -> organizations.findPerson(actor.org().id(), l.userId()))
+                        : organizations.findPersonByEmail(actor.org().id(), Identity.normalize(m.group(2)));
+                people = found.map(List::of).orElseGet(List::of);
             } else {
-                people = people(actor);
+                // Only the people provisioned over SCIM. An identity provider that removes every listed person it
+                // does not know (Pocket ID does) must not offboard the people it never provisioned.
+                people = people(actor).stream().filter(u -> links.containsKey(u.id())).toList();
             }
             int start = startIndex == null || startIndex < 1 ? 1 : startIndex;
             int size = count == null || count < 0 ? 100 : Math.min(count, 200);
             List<Map<String, Object>> page = people.stream().skip(start - 1L).limit(size)
-                    .map(u -> resource(request, u)).toList();
+                    .map(u -> resource(request, u, links.get(u.id()))).toList();
             return HttpResponse.ok(list(page, people.size(), start));
         });
     }
@@ -148,6 +177,11 @@ public class ScimController {
                 .orElseGet(() -> notFound(id)));
     }
 
+    /**
+     * Creates a person. A person who is already in Credvane but was never provisioned over SCIM (they signed in, or an
+     * admin added them) is linked to the identity provider instead, and gets {@code 200}; one it already provisions
+     * gets {@code 409}.
+     */
     @Post("/Users")
     public HttpResponse<?> create(HttpRequest<?> request, @Body Map<String, Object> body) {
         return withAuth(request, actor -> {
@@ -156,11 +190,28 @@ public class ScimController {
                 return error(HttpStatus.BAD_REQUEST, "userName (or a primary email) must be an email address.",
                         "invalidValue");
             }
-            if (organizations.findPersonByEmail(actor.org().id(), email).isPresent()) {
-                return error(HttpStatus.CONFLICT, "A person with the userName " + email + " already exists.",
-                        "uniqueness");
+            String externalId = text(body.get("externalId"));
+            Optional<OrganizationUser> existing = organizations.findPersonByEmail(actor.org().id(), email);
+            if (existing.isPresent()) {
+                OrganizationUser person = existing.get();
+                if (directory.link(person.id()).isPresent()) {
+                    return error(HttpStatus.CONFLICT, "A person with the userName " + email + " already exists.",
+                            "uniqueness");
+                }
+                directory.requireFreeExternalId(actor.org().id(), externalId, person.id());
+                directory.link(actor, person, externalId, false);
+                String name = displayName(body);
+                if (name != null) {
+                    organizations.rename(actor, person.id(), name);
+                }
+                Boolean active = active(body.get("active"));
+                OrganizationUser after = active == null ? organizations.user(actor.org().id(), person.id())
+                        : setActive(actor, person, active);
+                return HttpResponse.ok(resource(request, after));
             }
+            directory.requireFreeExternalId(actor.org().id(), externalId, null);
             OrganizationUser created = organizations.addPerson(actor, email, displayName(body), false);
+            directory.link(actor, created, externalId, true);
             if (Boolean.FALSE.equals(active(body.get("active")))) {
                 created = organizations.setStatus(actor, created.id(), UserStatus.DEACTIVATED);
             }
@@ -172,14 +223,15 @@ public class ScimController {
     @Put("/Users/{id}")
     public HttpResponse<?> replace(HttpRequest<?> request, @PathVariable String id, @Body Map<String, Object> body) {
         return withAuth(request, actor -> person(actor, id).<MutableHttpResponse<?>>map(u -> {
-            String name = displayName(body);
-            if (name != null) {
-                organizations.rename(actor, u.id(), name);
-            }
             Object raw = body.get("active");
             Boolean active = active(raw);
             if (raw != null && active == null) {
                 return error(HttpStatus.BAD_REQUEST, "active must be true or false.", "invalidValue");
+            }
+            directory.link(actor, u, text(body.get("externalId")), false);
+            String name = displayName(body);
+            if (name != null) {
+                organizations.rename(actor, u.id(), name);
             }
             // A PUT without active leaves the status alone: only an explicit true reactivates a person.
             OrganizationUser after = active == null ? organizations.user(actor.org().id(), u.id())
@@ -229,6 +281,9 @@ public class ScimController {
                     }
                 }
             }
+            String externalId = names.entrySet().stream().filter(e -> e.getKey().equalsIgnoreCase("externalId"))
+                    .map(e -> text(e.getValue())).filter(java.util.Objects::nonNull).findFirst().orElse(null);
+            directory.link(actor, u, externalId, false);
             String name = displayName(names);
             if (name != null) {
                 organizations.rename(actor, u.id(), name);
@@ -239,13 +294,177 @@ public class ScimController {
         }).orElseGet(() -> notFound(id)));
     }
 
-    /** Deleting offboards the person; they stay as a deactivated user so the audit trail and report remain. */
+    /**
+     * Deleting offboards the person; they stay as a deactivated user so the audit trail and report remain. They are no
+     * longer the identity provider's: they leave the SCIM listing and its groups.
+     */
     @Delete("/Users/{id}")
     public HttpResponse<?> delete(HttpRequest<?> request, @PathVariable String id) {
         return withAuth(request, actor -> person(actor, id).<MutableHttpResponse<?>>map(u -> {
             setActive(actor, u, false);
+            directory.unlink(u.id());
             return HttpResponse.noContent();
         }).orElseGet(() -> notFound(id)));
+    }
+
+    // ---- groups ----
+
+    @Get("/Groups")
+    public HttpResponse<?> groups(HttpRequest<?> request, @QueryValue @Nullable String filter,
+                                  @QueryValue @Nullable Integer startIndex, @QueryValue @Nullable Integer count,
+                                  @QueryValue @Nullable String excludedAttributes) {
+        return withAuth(request, actor -> {
+            List<ScimDirectory.Group> found;
+            if (filter != null && !filter.isBlank()) {
+                Matcher m = GROUP_FILTER.matcher(filter);
+                if (!m.matches()) {
+                    return error(HttpStatus.BAD_REQUEST, "Only filters of the form displayName eq \"...\" or "
+                            + "externalId eq \"...\" are supported.", "invalidFilter");
+                }
+                found = m.group(1).equalsIgnoreCase("externalId")
+                        ? directory.groupByExternalId(actor.org().id(), m.group(2)).map(List::of).orElseGet(List::of)
+                        : directory.groups(actor.org().id()).stream()
+                                .filter(g -> g.group().displayName().equals(m.group(2))).toList();
+            } else {
+                found = directory.groups(actor.org().id());
+            }
+            boolean withMembers = excludedAttributes == null
+                    || !excludedAttributes.toLowerCase(Locale.ROOT).contains("members");
+            Map<UUID, OrganizationUser> names = byId(actor);
+            int start = startIndex == null || startIndex < 1 ? 1 : startIndex;
+            int size = count == null || count < 0 ? 100 : Math.min(count, 200);
+            List<Map<String, Object>> page = found.stream().skip(start - 1L).limit(size)
+                    .map(g -> groupResource(request, g, withMembers ? names : null)).toList();
+            return HttpResponse.ok(list(page, found.size(), start));
+        });
+    }
+
+    @Get("/Groups/{id}")
+    public HttpResponse<?> group(HttpRequest<?> request, @PathVariable String id) {
+        return withAuth(request, actor -> group(actor, id)
+                .<MutableHttpResponse<?>>map(g -> HttpResponse.ok(groupResource(request, g, byId(actor))))
+                .orElseGet(() -> groupNotFound(id)));
+    }
+
+    @Post("/Groups")
+    public HttpResponse<?> createGroup(HttpRequest<?> request, @Body Map<String, Object> body) {
+        return withAuth(request, actor -> {
+            String name = text(body.get("displayName"));
+            if (name == null) {
+                return error(HttpStatus.BAD_REQUEST, "displayName is required.", "invalidValue");
+            }
+            Map<UUID, OrganizationUser> people = byId(actor);
+            List<UUID> members = new ArrayList<>();
+            String bad = memberIds(body.get("members"), people, members);
+            if (bad != null) {
+                return error(HttpStatus.BAD_REQUEST, "No person " + bad + ".", "invalidValue");
+            }
+            ScimDirectory.Group created = directory.create(actor, text(body.get("externalId")), name, members);
+            return HttpResponse.created(groupResource(request, created, people));
+        });
+    }
+
+    /** Replaces the group's name and members. */
+    @Put("/Groups/{id}")
+    public HttpResponse<?> replaceGroup(HttpRequest<?> request, @PathVariable String id,
+                                        @Body Map<String, Object> body) {
+        return withAuth(request, actor -> group(actor, id).<MutableHttpResponse<?>>map(g -> {
+            String name = text(body.get("displayName"));
+            if (name == null) {
+                return error(HttpStatus.BAD_REQUEST, "displayName is required.", "invalidValue");
+            }
+            Map<UUID, OrganizationUser> people = byId(actor);
+            List<UUID> members = new ArrayList<>();
+            String bad = memberIds(body.get("members"), people, members);
+            if (bad != null) {
+                return error(HttpStatus.BAD_REQUEST, "No person " + bad + ".", "invalidValue");
+            }
+            ScimDirectory.Group after = directory.replace(actor, g, text(body.get("externalId")), name, members);
+            return HttpResponse.ok(groupResource(request, after, people));
+        }).orElseGet(() -> groupNotFound(id)));
+    }
+
+    /**
+     * Applies PatchOp operations to a group: {@code add}, {@code replace} and {@code remove} of {@code members} (also
+     * {@code members[value eq "..."]}), and {@code replace} of {@code displayName} and {@code externalId}, with or
+     * without a path, as Entra and Okta send them.
+     */
+    @Patch("/Groups/{id}")
+    public HttpResponse<?> patchGroup(HttpRequest<?> request, @PathVariable String id,
+                                      @Body Map<String, Object> body) {
+        return withAuth(request, actor -> group(actor, id).<MutableHttpResponse<?>>map(g -> {
+            if (!(body.get("Operations") instanceof Collection<?> operations)) {
+                return error(HttpStatus.BAD_REQUEST, "A PatchOp needs Operations.", "invalidSyntax");
+            }
+            Map<UUID, OrganizationUser> people = byId(actor);
+            String name = g.group().displayName();
+            String externalId = null;
+            java.util.LinkedHashSet<UUID> members = new java.util.LinkedHashSet<>(g.members());
+            for (Object o : operations) {
+                if (!(o instanceof Map<?, ?> op)) {
+                    continue;
+                }
+                String kind = String.valueOf(op.get("op")).toLowerCase(Locale.ROOT);
+                String path = op.get("path") == null ? null : op.get("path").toString().trim();
+                Object value = op.get("value");
+                Map<String, Object> changes = new LinkedHashMap<>();
+                if (path == null && value instanceof Map<?, ?> values) {
+                    values.forEach((k, v) -> changes.put(String.valueOf(k), v));
+                } else if (path != null) {
+                    Matcher one = MEMBER_PATH.matcher(path);
+                    if (one.matches()) {
+                        if (kind.equals("remove")) {
+                            parseUuid(one.group(1)).ifPresent(members::remove);
+                        }
+                        continue;
+                    }
+                    changes.put(path, value);
+                }
+                for (Map.Entry<String, Object> change : changes.entrySet()) {
+                    String key = change.getKey();
+                    if (key.equalsIgnoreCase("displayName") && !kind.equals("remove")) {
+                        String newName = text(change.getValue());
+                        if (newName != null) {
+                            name = newName;
+                        }
+                    } else if (key.equalsIgnoreCase("externalId") && !kind.equals("remove")) {
+                        externalId = text(change.getValue());
+                    } else if (key.equalsIgnoreCase("members")) {
+                        List<UUID> listed = new ArrayList<>();
+                        String bad = memberIds(change.getValue(), kind.equals("remove") ? null : people, listed);
+                        if (bad != null) {
+                            return error(HttpStatus.BAD_REQUEST, "No person " + bad + ".", "invalidValue");
+                        }
+                        switch (kind) {
+                            case "add" -> members.addAll(listed);
+                            case "replace" -> {
+                                members.clear();
+                                members.addAll(listed);
+                            }
+                            case "remove" -> {
+                                if (change.getValue() == null) {
+                                    members.clear();
+                                } else {
+                                    listed.forEach(members::remove);
+                                }
+                            }
+                            default -> {
+                            }
+                        }
+                    }
+                }
+            }
+            ScimDirectory.Group after = directory.replace(actor, g, externalId, name, members);
+            return HttpResponse.ok(groupResource(request, after, people));
+        }).orElseGet(() -> groupNotFound(id)));
+    }
+
+    @Delete("/Groups/{id}")
+    public HttpResponse<?> deleteGroup(HttpRequest<?> request, @PathVariable String id) {
+        return withAuth(request, actor -> group(actor, id).<MutableHttpResponse<?>>map(g -> {
+            directory.delete(actor, g);
+            return HttpResponse.noContent();
+        }).orElseGet(() -> groupNotFound(id)));
     }
 
     // ---- helpers ----
@@ -298,10 +517,100 @@ public class ScimController {
         return organizations.findPerson(actor.org().id(), uuid);
     }
 
-    private static Map<String, Object> resource(HttpRequest<?> request, OrganizationUser u) {
+    private Optional<ScimDirectory.Group> group(Principal actor, String id) {
+        return parseUuid(id).flatMap(uuid -> directory.group(actor.org().id(), uuid));
+    }
+
+    /** The organization's people by id, for checking and naming group members. */
+    private Map<UUID, OrganizationUser> byId(Principal actor) {
+        Map<UUID, OrganizationUser> people = new LinkedHashMap<>();
+        people(actor).forEach(u -> people.put(u.id(), u));
+        return people;
+    }
+
+    /**
+     * Reads {@code members} ({@code [{"value": "<user id>"}, ...]}) into {@code out}. With {@code people}, every member
+     * must be one of them, and the first that is not is returned; without, unreadable values are skipped.
+     */
+    @Nullable
+    static String memberIds(@Nullable Object members, @Nullable Map<UUID, OrganizationUser> people, List<UUID> out) {
+        if (!(members instanceof Collection<?> listed)) {
+            return null;
+        }
+        for (Object m : listed) {
+            Object value = m instanceof Map<?, ?> map ? map.get("value") : m;
+            if (value == null) {
+                continue;
+            }
+            Optional<UUID> id = parseUuid(value.toString());
+            if (people != null && (id.isEmpty() || !people.containsKey(id.get()))) {
+                return value.toString();
+            }
+            id.ifPresent(out::add);
+        }
+        return null;
+    }
+
+    private static Optional<UUID> parseUuid(String value) {
+        try {
+            return Optional.of(UUID.fromString(value.trim()));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+
+    /** A non-blank string value, trimmed, or null. */
+    @Nullable
+    static String text(@Nullable Object value) {
+        return value == null || value.toString().isBlank() ? null : value.toString().trim();
+    }
+
+    private static String location(HttpRequest<?> request, String endpoint, UUID id) {
+        return request.getPath().replaceAll("/(Users|Groups)(/.*)?$", "") + "/" + endpoint + "/" + id;
+    }
+
+    private static Map<String, Object> groupResource(HttpRequest<?> request, ScimDirectory.Group g,
+                                                     @Nullable Map<UUID, OrganizationUser> people) {
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("schemas", List.of(GROUP_SCHEMA));
+        r.put("id", g.group().id().toString());
+        if (g.group().externalId() != null) {
+            r.put("externalId", g.group().externalId());
+        }
+        r.put("displayName", g.group().displayName());
+        if (people != null) {
+            r.put("members", g.members().stream().map(id -> {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("value", id.toString());
+                OrganizationUser u = people.get(id);
+                if (u != null) {
+                    m.put("display", u.name());
+                }
+                m.put("$ref", location(request, "Users", id));
+                return m;
+            }).toList());
+        }
+        r.put("meta", Map.of("resourceType", "Group", "created", g.group().createdAt().toString(),
+                "lastModified", g.group().updatedAt().toString(),
+                "location", location(request, "Groups", g.group().id())));
+        return r;
+    }
+
+    private static MutableHttpResponse<?> groupNotFound(String id) {
+        return error(HttpStatus.NOT_FOUND, "No group " + id + ".", null);
+    }
+
+    private Map<String, Object> resource(HttpRequest<?> request, OrganizationUser u) {
+        return resource(request, u, directory.link(u.id()).orElse(null));
+    }
+
+    private static Map<String, Object> resource(HttpRequest<?> request, OrganizationUser u, @Nullable ScimUser link) {
         Map<String, Object> r = new LinkedHashMap<>();
         r.put("schemas", List.of(USER_SCHEMA));
         r.put("id", u.id().toString());
+        if (link != null && link.externalId() != null) {
+            r.put("externalId", link.externalId());
+        }
         r.put("userName", u.email());
         r.put("displayName", u.name());
         r.put("name", Map.of("formatted", u.name()));
@@ -309,7 +618,7 @@ public class ScimController {
                 "type", "work")));
         r.put("active", u.isActive());
         r.put("meta", Map.of("resourceType", "User", "created", u.createdAt().toString(),
-                "location", request.getPath().replaceAll("/Users(/.*)?$", "") + "/Users/" + u.id()));
+                "location", location(request, "Users", u.id())));
         return r;
     }
 

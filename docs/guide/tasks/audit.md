@@ -78,6 +78,10 @@ in the server log.
 | `USER_OFFBOARDED` | A person was offboarded | warning | `credentials`, `tokens`, `applications`, `manualRevocations` |
 | `SCIM_TOKEN_GENERATED` | The SCIM token was generated | notice | — |
 | `SCIM_TOKEN_REVOKED` | The SCIM token was revoked | warning | — |
+| `SCIM_USER_LINKED` | A person who was already in Credvane was linked to the identity provider over SCIM | notice | `email`, `externalId` |
+| `SCIM_GROUP_CREATED` | The identity provider created a group over SCIM | info | `name`, `members` |
+| `SCIM_GROUP_UPDATED` | The identity provider changed a group over SCIM | info | `name`, `members` |
+| `SCIM_GROUP_DELETED` | The identity provider deleted a group over SCIM | info | `name` |
 | `LEAK_CHECKED` | A value was looked up as leaked | depends | `credentialsMatched`, `tokenMatched` |
 | `SPEC_CREATED` | A spec was created | notice | `spec`, `name` |
 | `SPEC_UPDATED` | A spec was changed | notice | `name`, `scopes`, `allowUnverified`, `revokeReplaced` |
