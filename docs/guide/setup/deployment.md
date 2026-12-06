@@ -40,12 +40,21 @@ cosign verify ghcr.io/commitwisedev/credvane:latest \
 
 Pin the digest you verified (`ghcr.io/commitwisedev/credvane@sha256:...`) rather than `latest` in production.
 
+Each tag is built for `linux/amd64` and `linux/arm64`, as one multi-platform index: Docker and Kubernetes pull the
+image for the machine they run on. Pin and verify the index's digest, the `Digest` that
+`docker buildx imagetools inspect ghcr.io/commitwisedev/credvane:latest` prints. The attestation names that digest;
+the signature covers it and each platform's image.
+
 To build it yourself, the [`Dockerfile`](../../../Dockerfile) at the repository root builds the web app and the
 server into one image. Build from the repository root:
 
 ```
 docker build -t credvane:latest .
 ```
+
+That builds for your own machine's platform. For another one, `docker buildx build --platform linux/arm64 .` also
+works on an amd64 machine with QEMU set up: the web app and the jar are built natively, and only the last stage runs
+emulated.
 
 The image runs as a non-root user and listens on `9091`. Run it with the configuration below, for example:
 
