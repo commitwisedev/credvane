@@ -1,5 +1,6 @@
 package dev.credvane.secretstore;
 
+import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 import java.util.Optional;
@@ -17,8 +18,14 @@ public class PlatformSecrets {
 
     private final SecretStore store;
 
+    @Inject
     public PlatformSecrets(PlatformStoreFactory factory) {
         this.store = factory.resolve();
+    }
+
+    /** Over a store already resolved: for tests that wrap the store. */
+    public PlatformSecrets(SecretStore store) {
+        this.store = store;
     }
 
     /**
