@@ -85,16 +85,16 @@ private-network outbound calls, and enables the control panel. A production cont
 | `DATASOURCES_DEFAULT_PASSWORD` | Postgres password. |
 | `CREDVANE_SECRET_STORE_PLATFORM_TYPE` | Credvane's platform secret store backend: `bao` (OpenBao), `vault`, `aws`, `azure` or `gcp`. The backend's own fields follow as `CREDVANE_SECRET_STORE_*` — see [secret stores](secret-stores.md) for each. There is no default; Credvane will not start without a platform store (or `CREDVANE_SECRET_STORE_MEMORY_ENABLED=true` for dev/test only). |
 | `CREDVANE_SECRET_STORE_ADDRESS`, `CREDVANE_SECRET_STORE_TOKEN` | For `bao`/`vault`: the server address and a token with create/read/update/delete on the mount (`CREDVANE_SECRET_STORE_MOUNT`, default `secret`) and prefix (`CREDVANE_SECRET_STORE_PREFIX`, default `credvane`). AppRole and the cloud backends' ambient/workload identity are in [secret stores](secret-stores.md). |
-| `OAUTH_ISSUER` | OIDC issuer URL (its `.well-known/openid-configuration` must be reachable from the container). Whatever the provider, the sign-in route is `/oauth/login/keycloak`. |
+| `OAUTH_ISSUER` | OIDC issuer URL (its `.well-known/openid-configuration` must be reachable from the container). The sign-in route is `/oauth/login/oidc`. |
 | `OAUTH_CLIENT_ID` | OIDC client id. |
 | `OAUTH_CLIENT_SECRET` | OIDC client secret. |
 | `CREDVANE_PUBLIC_URL` | The address people use, e.g. `https://credvane.example.com`. Its scheme marks the session cookie `Secure` behind a TLS-terminating proxy, and it must match the OIDC redirect URI registered at the provider. |
 
 The `OAUTH_*` names are read in every environment. The Micronaut names they stand for
-(`MICRONAUT_SECURITY_OAUTH2_CLIENTS_KEYCLOAK_OPENID_ISSUER`, `_CLIENT_ID`, `_CLIENT_SECRET`) still work, and win when
+(`MICRONAUT_SECURITY_OAUTH2_CLIENTS_OIDC_OPENID_ISSUER`, `_CLIENT_ID`, `_CLIENT_SECRET`) also work, and win when
 both are set.
 
-Register the OIDC client at the provider with the redirect URI `${CREDVANE_PUBLIC_URL}/oauth/callback/keycloak` and
+Register the OIDC client at the provider with the redirect URI `${CREDVANE_PUBLIC_URL}/oauth/callback/oidc` and
 the post-logout redirect URI `${CREDVANE_PUBLIC_URL}/logout`. See [Keycloak](keycloak.md) for the realm, client and
 admin-group setup.
 
@@ -165,7 +165,7 @@ Log lines never contain credential values.
 
 Run Credvane behind a proxy that terminates TLS. Set `CREDVANE_PUBLIC_URL` to the external `https://` address so the
 session cookie is marked `Secure`, forward `Host` and the standard `X-Forwarded-*` headers, and make sure the OIDC
-redirect URI registered at the provider is `${CREDVANE_PUBLIC_URL}/oauth/callback/keycloak`. The web app shares the
+redirect URI registered at the provider is `${CREDVANE_PUBLIC_URL}/oauth/callback/oidc`. The web app shares the
 service's origin (no CORS), so nothing else needs to be exposed.
 
 ## Backup and restore

@@ -53,10 +53,10 @@ micronaut:
           # provider ends its own session without asking. It never reaches the browser.
           jwt: true
       clients:
-        # The sign-in client. It must stay named keycloak, whatever the provider: the routes are
-        # /oauth/login/keycloak and /oauth/callback/keycloak. No defaults: a deployment sets all three, and local
+        # The sign-in client, for any OpenID Connect provider. Its name makes the routes /oauth/login/oidc and
+        # /oauth/callback/oidc (the redirect URI to register). No defaults: a deployment sets all three, and local
         # development has them in .env.local (mise run keycloak-setup writes them). A missing one stops the start.
-        keycloak:
+        oidc:
           client-id: ${OAUTH_CLIENT_ID}
           client-secret: ${OAUTH_CLIENT_SECRET}
           openid:
@@ -166,7 +166,7 @@ credvane:
     # How often ended sessions are deleted from the table.
     purge-interval: PT1H
   # The identity provider login the public sign-in uses.
-  oidc-login-path: /oauth/login/keycloak
+  oidc-login-path: /oauth/login/oidc
   # The versioned admin API (/api/v1/admin), authenticated with an admin API key, that automation (Terraform, CI) uses.
   cli:
     # How long a CLI session from `credvane login` (signing in with the browser) lasts. Capped by each organization's

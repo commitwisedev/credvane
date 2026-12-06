@@ -43,15 +43,15 @@ This is the account Credvane itself uses to talk to Keycloak.
      its own identity.
 4. **Login settings**
    - **Root URL**: `<credvane>`
-   - **Valid redirect URIs**: `<credvane>/oauth/callback/keycloak`
+   - **Valid redirect URIs**: `<credvane>/oauth/callback/oidc`
    - **Valid post logout redirect URIs**: `<credvane>/*`
    - **Web origins**: `<credvane>`
 5. **Save**.
 6. **Credentials** tab → copy the **Client secret**. A deployment sets it as
    `OAUTH_CLIENT_SECRET` (see [deployment](deployment.md#required)); local development keeps it in `.env.local`.
 
-The `keycloak` at the end of the redirect URI is the name of the client in Credvane's configuration
-(`micronaut.security.oauth2.clients.keycloak`), not the product. Keep the two in step if you rename either.
+The `oidc` at the end of the redirect URI is the name of the sign-in client in Credvane's configuration
+(`micronaut.security.oauth2.clients.oidc`), the same for every provider.
 
 ## 3. Send group membership in the token
 
@@ -135,7 +135,7 @@ from the admin group is an admin, and changing the configuration always restores
 
 | Symptom | Check |
 |---|---|
-| Keycloak says `Invalid parameter: redirect_uri` | **Valid redirect URIs** must be exactly `<credvane>/oauth/callback/keycloak`, with the host you used in the browser. |
+| Keycloak says `Invalid parameter: redirect_uri` | **Valid redirect URIs** must be exactly `<credvane>/oauth/callback/oidc`, with the host you used in the browser. |
 | Signed in, but no admin sections (**Secrets**, **People and workloads**, ...) | Evaluate the ID token (step 3) and look for `groups`. If it is missing, the mapper is not on the ID token. If it is there, compare the name with **People and workloads → Admins** and `CREDVANE_ADMIN_GROUPS`. As a way in, start Credvane with `CREDVANE_ADMINS=<your email>`. |
 | `the identity provider did not supply a verified email address` | The user has no email in Keycloak, the `email` scope is not on the client, or **Email verified** is off for the user (step 5). Credvane requires `email_verified` by default; turn it on, or set `CREDVANE_REQUIRE_VERIFIED_EMAIL=false` for a provider that cannot send the claim. |
 | After switching realms, still signed in as the old user | Open `<credvane>/oauth/logout` or clear the site's cookies, then sign in again. |

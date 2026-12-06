@@ -44,8 +44,8 @@ GROUP = env("CREDVANE_ADMIN_GROUPS", "credvane-admins").split(",")[0].strip()
 ADMIN_EMAIL = env("CREDVANE_SETUP_ADMIN_EMAIL").lower()
 ENV_FILE = Path(env("CREDVANE_ENV_FILE", str(REPO / ".env.local")))
 
-# Must match the client name in Credvane's configuration (micronaut.security.oauth2.clients.keycloak).
-CALLBACK = f"{CREDVANE}/oauth/callback/keycloak"
+# Must match the client name in Credvane's configuration (micronaut.security.oauth2.clients.oidc).
+CALLBACK = f"{CREDVANE}/oauth/callback/oidc"
 
 
 class Keycloak:

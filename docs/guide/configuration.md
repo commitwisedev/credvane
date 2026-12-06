@@ -17,7 +17,7 @@ anonymously, allows private-network outbound calls and enables the control panel
 | `DATASOURCES_DEFAULT_URL`, `DATASOURCES_DEFAULT_USERNAME`, `DATASOURCES_DEFAULT_PASSWORD` | Postgres. Keep `?currentSchema=credvane` on the URL. |
 | `CREDVANE_SECRET_STORE_PLATFORM_TYPE` and its `CREDVANE_SECRET_STORE_*` fields | Credvane's own (platform) secret store: `bao`, `vault`, `aws`, `azure` or `gcp`. No default. Every field is in [secret stores](setup/secret-stores.md#credvanes-own-platform-secret-store). |
 | `OAUTH_ISSUER` | The OIDC issuer URL, whatever the provider. |
-| `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET` | The OIDC client. No default. The longer `MICRONAUT_SECURITY_OAUTH2_CLIENTS_KEYCLOAK_*` names still work and win when both are set. |
+| `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET` | The OIDC client. No default. The longer `MICRONAUT_SECURITY_OAUTH2_CLIENTS_OIDC_*` names also work and win when both are set. |
 | `CREDVANE_SOURCE_URL` (`credvane.source-url`) | Where the **Source** link at the bottom of the app's navigation points. Default `https://github.com/commitwisedev/credvane`. If you run a modified Credvane for other people, the AGPL-3.0 (section 13) asks you to offer them its source: point this at your modified code. |
 | `CREDVANE_PUBLIC_URL` (`credvane.public-url`) | The address people use, for example `https://credvane.example.com`. Marks the session cookie `Secure` behind a TLS proxy, and is the base of links in emails (without it, emails have no links). |
 

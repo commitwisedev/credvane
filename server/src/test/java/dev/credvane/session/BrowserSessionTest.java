@@ -216,7 +216,7 @@ class BrowserSessionTest {
     @Test
     void signingInAlwaysStartsAFreshSession() throws Exception {
         StoredSession planted = signedIn(email("planted"));
-        MutableHttpRequest<?> callback = HttpRequest.GET("/oauth/callback/keycloak");
+        MutableHttpRequest<?> callback = HttpRequest.GET("/oauth/callback/oidc");
         callback.setAttribute(HttpSessionFilter.SESSION_ATTRIBUTE, planted);
 
         String victim = email("victim");
