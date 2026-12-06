@@ -256,7 +256,8 @@ A CI job or a pod reads with the OIDC token its platform gives it, matched again
 
 Where the CLI asks the platform for the token, it needs the **audience**: pass the identity's id with `--identity`
 (the audience is then `<url>/w/<id>`, which the new-identity flow sets up), or the policy's audience with
-`--audience`. The other options:
+`--audience`. A `gitlab`, `env:` or `file:` token is already issued with its own audience, so these two do not apply
+to it; the CLI warns if `--audience`, `CREDVANE_AUDIENCE` or `--identity` is given. The other options:
 
 | Flag | Environment | When |
 |---|---|---|
@@ -320,7 +321,8 @@ line. `run` exits with the program's own code. Messages never contain a value or
 | `Credvane did not accept the token` | The exchange token is unknown, expired or revoked, or your account is deactivated (`401`) | Create a new token and log in again |
 | `this token may not read "x"` | The spec is not one of the token's specs, or no spec has that key (`403`) | Check the key with `credvane ls`; create a token that includes it |
 | `no active credential for "x"` | There is no active credential for the spec (`404`) | Add or fix it on the **Credentials** page |
-| `Credvane did not trust the OIDC token` | The issuer is not configured, or the token is expired or badly signed (`401`) | Check the issuer under **People and workloads → Issuers** |
+| `Credvane did not trust the OIDC token` | No enabled trust policy names the token's issuer (the issuer is not configured, or its policies are switched off), or the token is expired or badly signed (`401`) | Check the issuer under **People and workloads → Issuers**, and that one of its policies is on |
+| `warning: --audience is not used with --oidc ...` | A `gitlab`, `env:` or `file:` token is already issued with its own audience | Set the audience where the token is issued (GitLab: `id_tokens:`), and the same one in the policy |
 | `no trust policy lets this token read "x"` | No policy matches the token's audience and claims, or it does not cover the spec (`403`) | Compare the claims shown with the policy |
 | `several trust policies match` | (`409`) | Pass `--policy NAME` |
 | `this job has no OIDC token` | The job may not request one, or it is a pull request from a fork | Add `permissions: id-token: write` |

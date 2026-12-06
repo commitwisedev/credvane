@@ -155,19 +155,18 @@ abstract class GiteaFamilySource implements CredentialSource {
             if (subject.isEmpty()) {
                 return Inspection.unknown(name + "'s answer did not say whose token it is");
             }
+            Optional<String> login = Optional.ofNullable(user.get("login")).map(Object::toString)
+                    .filter(l -> !l.isBlank());
             Optional<Set<String>> scopes = Optional.empty();
-            if (introspectsScopes()) {
-                Object login = user.get("login");
-                if (login != null && !login.toString().isBlank()) {
-                    scopes = introspectScopes(value, login.toString(), settings);
-                }
+            if (introspectsScopes() && login.isPresent()) {
+                scopes = introspectScopes(value, login.get(), settings);
             }
             if (introspectsScopes() && scopes.isEmpty()) {
                 return new Inspection(Liveness.LIVE, scopes, Optional.empty(), subject,
                         name + " did not list the token's scopes (an older " + name + ", or two tokens share the "
-                                + "same last eight characters)");
+                                + "same last eight characters)", login);
             }
-            return Inspection.live(scopes, Optional.empty(), subject);
+            return Inspection.live(scopes, Optional.empty(), subject).withAccountName(login);
         } catch (IOException | RuntimeException e) {
             return Inspection.unknown(name + "'s answer could not be read");
         }

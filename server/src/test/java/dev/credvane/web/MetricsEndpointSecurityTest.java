@@ -53,8 +53,19 @@ class MetricsEndpointSecurityTest {
         HttpResponse<String> response = get(HttpRequest.GET("/health"));
         assertEquals(200, response.code(), "liveness/readiness probes read /health without signing in");
         assertTrue(response.body() != null && response.body().contains("\"status\":\"UP\""), "health reports a status");
+        assertEquals("{\"status\":\"UP\"}", response.body(), "only the status, with no empty fields");
         assertFalse(response.body().contains("\"details\":{"),
                 "health must not expose component details to anonymous callers");
+    }
+
+    @Test
+    void signedInCallersSeeHealthDetails() {
+        HttpResponse<String> response = get(HttpRequest.GET("/health")
+                .header(TestAuthenticationFetcher.HEADER, "ops@example.com"));
+        assertEquals(200, response.code());
+        assertTrue(response.body().contains("\"name\":\"credvane\""), response.body());
+        assertTrue(response.body().contains("\"details\":{"), response.body());
+        assertTrue(response.body().contains("\"jdbc\""), "component details are written out: " + response.body());
     }
 
     private HttpResponse<String> get(MutableHttpRequest<?> request) {
