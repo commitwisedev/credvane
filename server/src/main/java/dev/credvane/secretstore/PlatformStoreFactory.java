@@ -33,7 +33,7 @@ public class PlatformStoreFactory {
     static final String ENV_TYPE = ENV_PREFIX + "PLATFORM_TYPE";
 
     /** Set to {@code false} to skip the startup probe. */
-    static final String ENV_VERIFY_ON_START = ENV_PREFIX + "PLATFORM_VERIFY_ON_START";
+    public static final String ENV_VERIFY_ON_START = ENV_PREFIX + "PLATFORM_VERIFY_ON_START";
 
     /** The platform store has no organization; backends must not read {@code Config.organizationId()}. */
     static final UUID NO_ORG = new UUID(0L, 0L);
