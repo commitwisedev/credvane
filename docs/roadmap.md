@@ -24,13 +24,27 @@ What is built and what is next. Credvane is an early, working product for one or
   stored.
 - **Shared secrets:** credentials owned by a team rather than a person, for accounts several people use. Until then a
   source account held by two owners is accepted and flagged to admins.
-- **Hardening:** specs that are never shown to people (applications only), approval before a token for a sensitive
-  spec, rate limits on the machine API and sign-in, a tamper-evident audit log, and an independent security review.
-  The [threat model](guide/threat-model.md) lists these gaps and what to do meanwhile.
 - **Deployment:** a Helm chart, running several instances, and caching on the machine API so a short outage does not
   fail deploys.
 - **CI:** trying the integrations on real runners, and checking the CLI's signature in the Buildkite plugin and GitLab
   template (they check its SHA-256 today).
+
+## Soon
+
+- **Application-only secrets:** specs whose values only applications can read, never people, and admin approval before
+  a token for a sensitive spec.
+- **Hardening:** rate limits on the machine API and sign-in, a tamper-evident audit log, and an independent security
+  review. The [threat model](guide/threat-model.md) lists these gaps and what to do meanwhile.
+- **Evidence reports:** least privilege, rotation age, offboarding history and review outcomes, ready for auditors.
+
+## Later
+
+- **Automatic leak reports:** a GitHub secret scanning partner endpoint, so tokens found in public code are reported
+  and traced at once.
+- **Credentials for AI agents:** an MCP server so agents request the credentials their identity allows, with optional
+  human approval.
+- **Live checks for more services:** Azure Key Vault and Google Secret Manager tried against real accounts, and more
+  presets.
 
 ## Not planned for now
 
